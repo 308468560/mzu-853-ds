@@ -612,6 +612,20 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
   padding: 7px 12px; font-size: 13px;
 }
 .sec-filter-tag.hidden { display: none !important; }
+
+/* ---- 考纲导航：考点精讲 ---- */
+.nsec-skill {
+  margin: 10px 0 4px; padding: 11px 13px;
+  background: #fafbfe; border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); border-radius: 8px;
+}
+.nsk-h { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+.nsk-ask { font-size: 12.5px; color: var(--muted); line-height: 1.75; margin-bottom: 4px; }
+.nsk-ask .nsk-k { display: inline; margin: 0 6px 0 0; }
+.nsk-k { font-size: 12.5px; font-weight: 600; color: var(--primary); margin: 10px 0 4px; }
+.nsk-list { margin: 0; padding-left: 20px; }
+.nsk-list li { font-size: 13px; line-height: 1.75; margin-bottom: 3px; }
+.nsk-list.traps li { color: #8a4b2f; }
 .sft-label { color: var(--muted); font-size: 12px; }
 .sft-name { color: var(--primary-dark); font-weight: 600; }
 .sft-x {
