@@ -800,6 +800,7 @@
 
   /* ---------- 真题 → 考纲小节索引 ---------- */
   const TOPICMAP = window.TOPICMAP || {};
+  const SKILLS = window.SKILLS || {};
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -851,7 +852,7 @@
       <div class="nh-top">
         <div class="nh-l">
           <h2>考纲导航</h2>
-          <p>以 853 考试大纲为目录：每个考点直达对应教材知识点、教材例题与历年真题，形成「考纲 → 教材 → 练习」的一条线。</p>
+          <p>以 853 考试大纲为目录：每个考点直达对应教材知识点、教材例题与历年真题，并附「核心知识点 + 解题步骤 + 易错提醒」，学完即可直接上手该类题目。</p>
         </div>
         <div class="nh-ring">${ringSvg(o.pct)}</div>
       </div>
@@ -931,6 +932,31 @@
         kpList.appendChild(a);
       });
       body.appendChild(kpList);
+
+      /* 考点精讲：核心知识点 + 解题步骤 + 易错提醒 */
+      const sk = SKILLS[ch.id + "~" + si];
+      if (sk) {
+        const box = el("div", "nsec-skill");
+        box.appendChild(el("div", "nsk-h", "考点精讲 · 应试技巧"));
+        if (sk.ask) box.appendChild(el("div", "nsk-ask",
+          `<span class="nsk-k">常见问法</span>${esc(sk.ask)}`));
+        if (sk.core && sk.core.length) {
+          box.appendChild(el("div", "nsk-k", "核心知识点"));
+          box.appendChild(el("ul", "nsk-list",
+            sk.core.map(t => `<li>${esc(t)}</li>`).join("")));
+        }
+        if (sk.steps && sk.steps.length) {
+          box.appendChild(el("div", "nsk-k", "解题步骤 / 答题模板"));
+          box.appendChild(el("ol", "nsk-list",
+            sk.steps.map(t => `<li>${esc(t)}</li>`).join("")));
+        }
+        if (sk.traps && sk.traps.length) {
+          box.appendChild(el("div", "nsk-k", "易错提醒"));
+          box.appendChild(el("ul", "nsk-list traps",
+            sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
+        }
+        body.appendChild(box);
+      }
 
       if (st.xTotal) {
         body.appendChild(el("div", "nsec-line",
