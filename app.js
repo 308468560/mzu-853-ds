@@ -354,7 +354,7 @@
   /* =========================================================
    * VIEW: bank (filters)
    * ========================================================= */
-  const filterState = { years: new Set(), chapters: new Set(), types: new Set(), schools: new Set(), q: "", onlyAnswer: false, section: null };
+  const filterState = { years: new Set(), chapters: new Set(), types: new Set(), schools: new Set(), q: "", onlyAnswer: false, section: null, sectionChapter: null };
 
   function chipRow(label, values, stateSet, getName) {
     const row = el("div", "filter-row");
@@ -379,13 +379,18 @@
   function refreshBankList() {
     const q0 = filterState.q.trim().toLowerCase();
     const sec = filterState.section;
+    const sch = filterState.sectionChapter;
     const list = BANK.questions.filter(q => {
+      if ((sec || sch) && q.other) return false;  // 考纲筛选只针对民大真题
       if (sec) {
         const v = TOPICMAP[q.id];
         if (!v || v[0] !== sec[0] || v[1] !== sec[1]) return false;
+      } else if (sch) {
+        const v = TOPICMAP[q.id];
+        if (!v || v[0] !== sch) return false;
       }
       if (filterState.years.size && !filterState.years.has(q.year)) return false;
-      if (!sec && filterState.chapters.size && !filterState.chapters.has(q.chapter)) return false;
+      if (!sec && !sch && filterState.chapters.size && !filterState.chapters.has(q.chapter)) return false;
       if (filterState.types.size && !filterState.types.has(q.type)) return false;
       if (filterState.schools.size && !filterState.schools.has(q.school || "中央民族大学")) return false;
       if (filterState.onlyAnswer && !q.answer) return false;
@@ -410,7 +415,7 @@
     filterState.years.clear(); filterState.chapters.clear();
     filterState.types.clear(); filterState.schools.clear();
     filterState.q = ""; filterState.onlyAnswer = false;
-    filterState.section = null;
+    filterState.section = null; filterState.sectionChapter = null;
 
     // 支持从学习/导航模块带章节或考点跳入：
     //   #/bank/<章节名>
@@ -425,17 +430,105 @@
         const n = parseInt(preset.slice(tilde + 1), 10);
         if (!isNaN(n)) secIdx = n;
       }
-      const ch = BANK.syllabus.find(c => c.title === secTitle);
-      if (ch) {
-        if (secIdx != null) {
-          const lch = (window.LEARN.chapters || []).find(c => c.title === secTitle);
-          if (lch && lch.sections[secIdx]) filterState.section = [lch.id, secIdx];
-        }
-        if (!filterState.section) filterState.chapters.add(secTitle);
+      const lch = (window.LEARN.chapters || []).find(c => c.title === secTitle);
+      if (lch) {
+        if (secIdx != null && lch.sections[secIdx]) filterState.section = [lch.id, secIdx];
+        filterState.sectionChapter = lch.id;
+      } else {
+        const sch = BANK.syllabus.find(c => c.title === secTitle);
+        if (sch) filterState.chapters.add(secTitle);
       }
     }
 
     const frag = document.createDocumentFragment();
+    const chapters = (window.LEARN && LEARN.chapters) || [];
+
+    /* ---------- 按考纲考点浏览 ---------- */
+    const counts = {}, chCounts = {};
+    let mapped = 0;
+    BANK.questions.forEach(q => {
+      if (q.other) return;                       // 考纲为中央民族大学考纲，只对民大真题归类
+      const v = TOPICMAP[q.id];
+      if (!v) return;
+      counts[v[0] + "~" + v[1]] = (counts[v[0] + "~" + v[1]] || 0) + 1;
+      chCounts[v[0]] = (chCounts[v[0]] || 0) + 1;
+      mapped++;
+    });
+
+    const sylWrap = el("div", "bank-syl");
+    sylWrap.appendChild(el("div", "bs-head",
+      `<span class="bs-title">按考纲考点浏览</span>
+       <span class="bs-sub">${chapters.length} 章 · ${chapters.reduce((a, c) => a + c.sections.length, 0)} 个考点 · 已归类 ${mapped} 题</span>`));
+
+    let activeCh = filterState.section ? filterState.section[0]
+      : (filterState.sectionChapter || (chapters[0] ? chapters[0].id : ""));
+    const chRow = el("div", "bs-ch");
+    const secBox = el("div", "bs-panel");
+    let paint = null;
+
+    function markCh(id) {
+      chRow.querySelectorAll(".bs-ch-btn").forEach(b => {
+        b.classList.toggle("on", (b.dataset.ch || "") === (id || ""));
+      });
+    }
+
+    const allBtn = el("button", "bs-ch-btn", "全部章节");
+    allBtn.dataset.ch = "";
+    allBtn.addEventListener("click", () => {
+      filterState.section = null; filterState.sectionChapter = null;
+      activeCh = chapters[0] ? chapters[0].id : "";
+      markCh(""); paint(); refreshBankList(); updateSectionTag();
+    });
+    chRow.appendChild(allBtn);
+
+    chapters.forEach(ch => {
+      const on = filterState.section ? filterState.section[0] === ch.id : filterState.sectionChapter === ch.id;
+      const b = el("button", "bs-ch-btn" + (on ? " on" : ""),
+        `${esc(ch.title)}<i>${chCounts[ch.id] || 0}</i>`);
+      b.dataset.ch = ch.id;
+      b.addEventListener("click", () => {
+        activeCh = ch.id;
+        filterState.section = null;
+        filterState.sectionChapter = ch.id;
+        markCh(ch.id); paint(); refreshBankList(); updateSectionTag();
+      });
+      chRow.appendChild(b);
+    });
+
+    paint = function () {
+      secBox.innerHTML = "";
+      const ch = chapters.find(c => c.id === activeCh);
+      if (!ch) return;
+      const onAll = !filterState.section && filterState.sectionChapter === ch.id;
+      const allChip = el("span", "bs-sec" + (onAll ? " on" : ""),
+        `全部考点<i>${chCounts[ch.id] || 0}</i>`);
+      allChip.addEventListener("click", () => {
+        filterState.section = null;
+        filterState.sectionChapter = ch.id;
+        markCh(ch.id); paint(); refreshBankList(); updateSectionTag();
+      });
+      secBox.appendChild(allChip);
+      ch.sections.forEach((s, si) => {
+        const n = counts[ch.id + "~" + si] || 0;
+        const on = filterState.section && filterState.section[0] === ch.id && filterState.section[1] === si;
+        const c = el("span", "bs-sec" + (on ? " on" : ""),
+          `<span class="bsn">${si + 1}</span>${esc(s.title)}<i>${n}</i>`);
+        c.addEventListener("click", () => {
+          filterState.section = [ch.id, si];
+          filterState.sectionChapter = ch.id;
+          markCh(ch.id); paint(); refreshBankList(); updateSectionTag();
+        });
+        secBox.appendChild(c);
+      });
+    };
+
+    sylWrap.appendChild(chRow);
+    sylWrap.appendChild(secBox);
+    paint();
+    markCh(filterState.section ? filterState.section[0] : (filterState.sectionChapter || ""));
+    frag.appendChild(sylWrap);
+
+    /* ---------- 其他筛选 ---------- */
     const bar = el("div", "filter-bar");
 
     bar.appendChild(chipRow("院校",
@@ -445,9 +538,6 @@
     const allYears = [...new Set(BANK.questions.map(q => q.year))].sort((a, b) => a - b);
     bar.appendChild(chipRow("年份", allYears, filterState.years,
       y => y + "年"));
-
-    bar.appendChild(chipRow("章节",
-      BANK.syllabus.map(c => c.title), filterState.chapters));
 
     bar.appendChild(chipRow("题型",
       ["选择题", "解答题", "算法设计题", "综合题"], filterState.types));
@@ -469,30 +559,37 @@
     clr.addEventListener("click", () => {
       filterState.years.clear(); filterState.chapters.clear();
       filterState.types.clear(); filterState.schools.clear();
+      filterState.section = null; filterState.sectionChapter = null;
       input.value = ""; filterState.q = "";
       sw.querySelector("input").checked = false; filterState.onlyAnswer = false;
       bar.querySelectorAll(".chip.on").forEach(c => c.classList.remove("on"));
-      refreshBankList();
+      markCh(""); paint(); updateSectionTag(); refreshBankList();
     });
     srow.appendChild(clr);
     bar.appendChild(srow);
 
-    // 从考纲导航进入时的考点限定提示
-    if (filterState.section) {
-      const ch = LEARN.chapters.find(c => c.id === filterState.section[0]);
-      const si = filterState.section[1];
-      const tag = el("div", "sec-filter-tag",
-        `<span class="sft-label">当前考点筛选</span>
-         <span class="sft-name">${esc(ch.title)} · ${esc(ch.sections[si].title)}</span>`);
-      const x = el("button", "sft-x", "查看全部");
-      x.addEventListener("click", () => {
-        filterState.section = null;
-        location.hash = "bank";
-        showView("bank");
-      });
-      tag.appendChild(x);
-      bar.appendChild(tag);
+    /* 当前考纲筛选提示 */
+    let secTag = el("div", "sec-filter-tag",
+      `<span class="sft-label">当前考纲筛选</span><span class="sft-name"></span>`);
+    const tagX = el("button", "sft-x", "查看全部");
+    tagX.addEventListener("click", () => {
+      filterState.section = null; filterState.sectionChapter = null;
+      markCh(""); paint(); updateSectionTag(); refreshBankList();
+    });
+    secTag.appendChild(tagX);
+    secTag.style.display = "none";
+    bar.appendChild(secTag);
+
+    function updateSectionTag() {
+      const sec = filterState.section, sch = filterState.sectionChapter;
+      if (!sec && !sch) { secTag.style.display = "none"; return; }
+      const ch = chapters.find(c => c.id === (sec ? sec[0] : sch));
+      if (!ch) { secTag.style.display = "none"; return; }
+      secTag.querySelector(".sft-name").textContent =
+        ch.title + " · " + (sec ? ch.sections[sec[1]].title : "全部考点");
+      secTag.style.display = "";
     }
+    updateSectionTag();
 
     frag.appendChild(bar);
 
