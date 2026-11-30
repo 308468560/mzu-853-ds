@@ -611,6 +611,7 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
   background: #eef2fb; border: 1px solid #c9d5ee; border-radius: 8px;
   padding: 7px 12px; font-size: 13px;
 }
+.sec-filter-tag.hidden { display: none !important; }
 .sft-label { color: var(--muted); font-size: 12px; }
 .sft-name { color: var(--primary-dark); font-weight: 600; }
 .sft-x {

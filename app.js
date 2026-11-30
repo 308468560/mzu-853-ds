@@ -577,17 +577,17 @@
       markCh(""); paint(); updateSectionTag(); refreshBankList();
     });
     secTag.appendChild(tagX);
-    secTag.style.display = "none";
+    secTag.classList.add("hidden");
     bar.appendChild(secTag);
 
     function updateSectionTag() {
       const sec = filterState.section, sch = filterState.sectionChapter;
-      if (!sec && !sch) { secTag.style.display = "none"; return; }
+      if (!sec && !sch) { secTag.classList.add("hidden"); return; }
       const ch = chapters.find(c => c.id === (sec ? sec[0] : sch));
-      if (!ch) { secTag.style.display = "none"; return; }
+      if (!ch) { secTag.classList.add("hidden"); return; }
       secTag.querySelector(".sft-name").textContent =
         ch.title + " · " + (sec ? ch.sections[sec[1]].title : "全部考点");
-      secTag.style.display = "";
+      secTag.classList.remove("hidden");
     }
     updateSectionTag();
 
