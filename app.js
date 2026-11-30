@@ -955,6 +955,30 @@
           box.appendChild(el("ul", "nsk-list traps",
             sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
         }
+        if (sk.train) {
+          const tr = el("div", "nsk-train");
+          tr.appendChild(el("div", "nsk-k", "代码训练思路"));
+          if (sk.train.kinds && sk.train.kinds.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>高频代码题</span>${sk.train.kinds.map(k => "· " + esc(k)).join("<br>")}`));
+          }
+          if (sk.train.steps && sk.train.steps.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>按步演练</span>`));
+            tr.appendChild(el("ol", "nsk-list",
+              sk.train.steps.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          if (sk.train.rules && sk.train.rules.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>答题规范（手写必守）</span>`));
+            tr.appendChild(el("ul", "nsk-list",
+              sk.train.rules.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          box.appendChild(tr);
+          const tip = el("div", "nsk-tip",
+            "写完签名和伪代码后，可对照「代码手册」里的同名基本运算核对结构体、引用参数、空指针检查和返回值风格。");
+          box.appendChild(tip);
+        }
         body.appendChild(box);
       }
 
