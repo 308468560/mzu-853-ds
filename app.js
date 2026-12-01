@@ -836,6 +836,7 @@
   const TOPICMAP = window.TOPICMAP || {};
   const SKILLS = window.SKILLS || {};
   const MOCK = window.MOCK || {};
+  const SOURCE = window.SOURCE || [];
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -1525,6 +1526,112 @@
     return renderLearnHome();
   }
 
+  /* =========================================================
+   * VIEW: source（真题溯源：真题 ↔ 教材例题）
+   * ========================================================= */
+  const REL_META = {
+    "原题": { cls: "rel-origin", txt: "原题" },
+    "改编": { cls: "rel-adapt", txt: "改编" },
+    "课后习题": { cls: "rel-exercise", txt: "课后习题" },
+    "原创": { cls: "rel-new", txt: "原创" },
+  };
+
+  function renderSource(arg) {
+    /* 教材例题索引 exNo -> example */
+    const exMap = {};
+    LEARN.chapters.forEach(c => c.sections.forEach(s =>
+      (s.examples || []).forEach(x => { exMap[x.no] = Object.assign({}, x, { chapter: c.title, section: s.title }); })
+    ));
+
+    const relStats = {};
+    SOURCE.forEach(it => relStats[it.rel] = (relStats[it.rel] || 0) + 1);
+
+    let relFilter = null;
+    if (arg && REL_META[arg]) relFilter = arg;
+
+    const frag = document.createDocumentFragment();
+
+    const head = el("div", "card src-head");
+    head.innerHTML = `
+      <h2>真题溯源</h2>
+      <p>把 2018–2023 年中央民族大学真题（算法设计题 + 解答题，共 ${SOURCE.length} 道）逐题对应到李春葆《数据结构教程》（第六版）的例题与课后习题，标出「原题 / 改编 / 课后习题 / 原创」四类来源。</p>
+      <div class="src-facts">
+        ${Object.keys(REL_META).map(k =>
+          `<button class="src-fact ${REL_META[k].cls}${relFilter === k ? " on" : ""}" data-rel="${k}">
+            ${REL_META[k].txt}<b>${relStats[k] || 0}</b>
+          </button>`).join("")}
+        <button class="src-fact all${relFilter === null ? " on" : ""}" data-rel="">全部<b>${SOURCE.length}</b></button>
+      </div>`;
+    frag.appendChild(head);
+
+    /* 筛选点击 */
+    head.querySelectorAll(".src-fact").forEach(btn => {
+      btn.addEventListener("click", () => {
+        relFilter = btn.dataset.rel || null;
+        location.hash = relFilter ? ("source/" + relFilter) : "source";
+        showView("source", relFilter || undefined);
+      });
+    });
+
+    const list = el("div", "src-list");
+    let shown = 0;
+    SOURCE.forEach(it => {
+      if (relFilter && it.rel !== relFilter) return;
+      shown++;
+      const q = QMAP[it.qid];
+      const ex = it.exNo ? exMap[it.exNo] : null;
+      const rm = REL_META[it.rel] || { cls: "", txt: it.rel };
+
+      const item = el("div", "src-item");
+      item.innerHTML = `<div class="src-bar">
+          <span class="src-rel ${rm.cls}">${esc(rm.txt)}</span>
+          <span class="src-note">${esc(it.note)}</span>
+        </div>`;
+
+      /* 真题卡片 */
+      item.appendChild(questionCard(q));
+
+      /* 对应教材例题 */
+      if (ex) {
+        const arrow = el("div", "src-arrow", "↓ 对应教材例题");
+        item.appendChild(arrow);
+        const exCard = el("div", "src-example");
+        exCard.innerHTML = `<div class="src-ex-head">
+            <span class="src-ex-no">${esc(ex.no)}</span>
+            <span class="src-ex-sec">${esc(ex.chapter)} · ${esc(ex.section)}</span>
+          </div>`;
+        const exq = el("div", "qcard src-ex-q");
+        exq.innerHTML = `<div class="qmeta">${badge("教材例题", "year")}${typeBadgeHtml(ex.type)}</div>
+          <div class="qstem">${esc(ex.stem)}</div>
+          <button class="reveal-btn">查看解法</button>
+          <div class="answer-box">
+            <div class="al">解法</div>
+            <div class="ab">${esc(ex.solution || "（资料上解法依赖图示，此处省略）")}</div>
+          </div>`;
+        const b2 = exq.querySelector(".reveal-btn");
+        const bx = exq.querySelector(".answer-box");
+        b2.addEventListener("click", () => {
+          const open = bx.classList.toggle("open");
+          b2.textContent = open ? "收起解法" : "查看解法";
+        });
+        exCard.appendChild(exq);
+        item.appendChild(exCard);
+      } else {
+        item.appendChild(el("div", "src-none",
+          it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
+            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。"));
+      }
+
+      list.appendChild(item);
+    });
+
+    const countEl2 = el("div", "result-count", `共 ${shown} 题`);
+    frag.appendChild(countEl2);
+    frag.appendChild(list);
+
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -1535,6 +1642,7 @@
     bank: renderBank,
     examples: renderExamples,
     analysis: renderAnalysis,
+    source: renderSource,
   };
 
   function showView(name, arg) {

@@ -791,3 +791,56 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
   .cs-item { min-width: 120px; }
   .op-sig { display: none; }
 }
+
+/* ---- 真题溯源 ---- */
+.src-head h2 { margin-bottom: 6px; }
+.src-head p { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin: 0 0 12px; }
+.src-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.src-fact {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
+  color: var(--text); transition: all .15s;
+}
+.src-fact b { font-size: 12.5px; opacity: .7; }
+.src-fact:hover { border-color: var(--primary); }
+.src-fact.on { outline: 2px solid var(--primary); outline-offset: 1px; }
+.src-fact.all.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.src-list { margin-top: 16px; }
+.src-item {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.src-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.src-rel {
+  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff;
+}
+.src-rel.rel-origin { background: #1f7a4d; }
+.src-rel.rel-adapt { background: #2f4a8a; }
+.src-rel.rel-exercise { background: #8a6a12; }
+.src-rel.rel-new { background: #b3382f; }
+.src-note { font-size: 12.5px; color: var(--muted); }
+.src-item .qcard { margin-bottom: 8px; }
+
+.src-arrow {
+  text-align: center; font-size: 12px; color: var(--muted); font-weight: 600;
+  margin: 4px 0 8px; position: relative;
+}
+.src-arrow::before, .src-arrow::after {
+  content: ""; position: absolute; top: 50%; height: 1px; background: var(--line); width: 38%;
+}
+.src-arrow::before { left: 0; }
+.src-arrow::after { right: 0; }
+
+.src-example {
+  background: #f7f9fc; border: 1px dashed #c9d5ee; border-radius: 9px; padding: 12px 14px;
+}
+.src-ex-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.src-ex-no { font-weight: 700; color: var(--primary-dark); font-size: 14px; }
+.src-ex-sec { font-size: 12px; color: var(--muted); }
+.src-ex-q { border-color: #e2e8f4; }
+.src-none {
+  font-size: 12.5px; color: var(--muted); padding: 10px 12px;
+  background: #fafbfe; border-left: 3px solid var(--line); border-radius: 0 6px 6px 0;
+}
