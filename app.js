@@ -1617,11 +1617,28 @@
         });
         exCard.appendChild(exq);
         item.appendChild(exCard);
+      } else if (it.rel === "概念") {
+        /* 选择题：直接摘录对应考点的核心知识点与易错提醒 */
+        const v = TOPICMAP[it.qid];
+        const sk = v ? (SKILLS[v[0] + "~" + v[1]] || null) : null;
+        if (sk) {
+          const box = el("div", "src-quote");
+          box.appendChild(el("div", "sq-k", "核心知识点"));
+          box.appendChild(el("ul", "sq-list",
+            (sk.core || []).map(t => `<li>${esc(t)}</li>`).join("")));
+          if (sk.traps && sk.traps.length) {
+            box.appendChild(el("div", "sq-k", "易错提醒"));
+            box.appendChild(el("ul", "sq-list traps",
+              sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          item.appendChild(box);
+        } else {
+          item.appendChild(el("div", "src-none", "选择题考察教材概念/公式。"));
+        }
       } else {
-        const hint = it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
-          : it.rel === "概念" ? "选择题考察教材概念/公式，可对照「考纲导航」对应考点的核心知识点与易错提醒。"
-            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。";
-        item.appendChild(el("div", "src-none", hint));
+        item.appendChild(el("div", "src-none",
+          it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
+            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。"));
       }
 
       list.appendChild(item);
