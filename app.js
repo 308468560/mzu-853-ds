@@ -1534,6 +1534,7 @@
     "改编": { cls: "rel-adapt", txt: "改编" },
     "课后习题": { cls: "rel-exercise", txt: "课后习题" },
     "原创": { cls: "rel-new", txt: "原创" },
+    "概念": { cls: "rel-concept", txt: "概念" },
   };
 
   function renderSource(arg) {
@@ -1554,7 +1555,7 @@
     const head = el("div", "card src-head");
     head.innerHTML = `
       <h2>真题溯源</h2>
-      <p>把 2018–2023 年中央民族大学真题（算法设计题 + 解答题，共 ${SOURCE.length} 道）逐题对应到李春葆《数据结构教程》（第六版）的例题与课后习题，标出「原题 / 改编 / 课后习题 / 原创」四类来源。</p>
+      <p>把 2018–2023 年中央民族大学真题逐题溯源到李春葆《数据结构教程》（第六版）：<b>主观题</b>（算法设计 + 解答，${SOURCE.filter(i => i.rel !== "概念").length} 道）对应教材例题，标「原题 / 改编 / 课后习题 / 原创」；<b>选择题</b>（${SOURCE.filter(i => i.rel === "概念").length} 道）直接考察教材概念与公式，标「概念」并给出知识点。</p>
       <div class="src-facts">
         ${Object.keys(REL_META).map(k =>
           `<button class="src-fact ${REL_META[k].cls}${relFilter === k ? " on" : ""}" data-rel="${k}">
@@ -1617,9 +1618,10 @@
         exCard.appendChild(exq);
         item.appendChild(exCard);
       } else {
-        item.appendChild(el("div", "src-none",
-          it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
-            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。"));
+        const hint = it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
+          : it.rel === "概念" ? "选择题考察教材概念/公式，可对照「考纲导航」对应考点的核心知识点与易错提醒。"
+            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。";
+        item.appendChild(el("div", "src-none", hint));
       }
 
       list.appendChild(item);

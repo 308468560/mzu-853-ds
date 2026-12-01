@@ -820,6 +820,7 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .src-rel.rel-adapt { background: #2f4a8a; }
 .src-rel.rel-exercise { background: #8a6a12; }
 .src-rel.rel-new { background: #b3382f; }
+.src-rel.rel-concept { background: #6b4fa0; }
 .src-note { font-size: 12.5px; color: var(--muted); }
 .src-item .qcard { margin-bottom: 8px; }
 
