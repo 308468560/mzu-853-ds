@@ -602,6 +602,7 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
   color: var(--primary); text-decoration: none; font-weight: 600;
 }
 .nsec-more:hover { text-decoration: underline; }
+.nsec-more.mock-toggle { background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; text-align: left; }
 
 .nsec-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .nb-btn {

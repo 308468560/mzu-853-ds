@@ -1037,7 +1037,24 @@
       if (mocks.length) {
         body.appendChild(el("div", "nsec-line",
           `<span class="nl-k">押题预测</span><span class="nl-v">依据 2018-2023 真题风格预测，共 ${mocks.length} 题</span>`));
-        mocks.forEach(m => body.appendChild(mockCard(m)));
+        const previewN = 2;
+        mocks.slice(0, previewN).forEach(m => body.appendChild(mockCard(m)));
+        if (mocks.length > previewN) {
+          const hidden = mocks.slice(previewN).map(m => {
+            const c = mockCard(m);
+            c.style.display = "none";
+            return c;
+          });
+          const more = el("button", "nsec-more mock-toggle", `展开全部 ${mocks.length} 题 ▼`);
+          more.addEventListener("click", () => {
+            const open = more.dataset.open === "1";
+            more.dataset.open = open ? "" : "1";
+            more.textContent = open ? `展开全部 ${mocks.length} 题 ▼` : `收起押题 ▲`;
+            hidden.forEach(c => { c.style.display = open ? "none" : ""; });
+          });
+          body.appendChild(more);
+          hidden.forEach(c => body.appendChild(c));
+        }
       }
 
       if (st.xTotal) {
