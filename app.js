@@ -114,6 +114,40 @@
     return card;
   }
 
+  /* ---------- mock card (押题) ---------- */
+  function mockCard(q) {
+    const card = el("div", "qcard mock");
+    let html = `<div class="qmeta">
+      ${badge("押题", "mock-badge", "依据 2018-2023 真题风格预测")}
+      ${typeBadgeHtml(q.type)}
+    </div>
+    <div class="qstem">${esc(q.stem)}</div>`;
+    if (q.options) {
+      html += `<div class="qopts">` +
+        Object.entries(q.options).map(([k, v]) =>
+          `<div class="qopt" data-k="${k}"><span class="l">${esc(k)}.</span><span>${esc(v)}</span></div>`
+        ).join("") + `</div>`;
+    }
+    html += `<button class="reveal-btn">查看答案 / 解析</button>
+      <div class="answer-box">
+        <div class="al">参考答案</div>
+        <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
+        ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
+      </div>`;
+    card.innerHTML = html;
+    const btn = card.querySelector(".reveal-btn");
+    const box = card.querySelector(".answer-box");
+    btn.addEventListener("click", () => {
+      const open = box.classList.toggle("open");
+      btn.textContent = open ? "收起答案 / 解析" : "查看答案 / 解析";
+      if (q.options && q.answer && /^[A-D]$/.test(String(q.answer))) {
+        card.querySelectorAll(".qopt").forEach(o =>
+          o.classList.toggle("correct", open && o.dataset.k === q.answer));
+      }
+    });
+    return card;
+  }
+
   /* ---------- blocks renderer (teaching) ---------- */
   function renderBlocks(blocks) {
     const frag = document.createDocumentFragment();
@@ -801,6 +835,7 @@
   /* ---------- 真题 → 考纲小节索引 ---------- */
   const TOPICMAP = window.TOPICMAP || {};
   const SKILLS = window.SKILLS || {};
+  const MOCK = window.MOCK || {};
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -980,6 +1015,28 @@
           box.appendChild(tip);
         }
         body.appendChild(box);
+      }
+
+      /* 本考点真题（点开即可见，预览前 2 道）+ 押题 */
+      const qs = (NAVQ[ch.id] || {})[si] || [];
+      const mocks = MOCK[ch.id + "~" + si] || [];
+
+      if (qs.length) {
+        const preview = qs.slice(0, 2);
+        body.appendChild(el("div", "nsec-line",
+          `<span class="nl-k">本考点真题</span><span class="nl-v">共 ${qs.length} 题，此处预览 ${preview.length} 题</span>`));
+        preview.forEach(q => body.appendChild(questionCard(q)));
+        if (qs.length > preview.length) {
+          const more = el("a", "nsec-more", `查看全部 ${qs.length} 题 →`);
+          more.href = `#/bank/${encodeURIComponent(ch.title)}~${si}`;
+          body.appendChild(more);
+        }
+      }
+
+      if (mocks.length) {
+        body.appendChild(el("div", "nsec-line",
+          `<span class="nl-k">押题预测</span><span class="nl-v">依据 2018-2023 真题风格预测，共 ${mocks.length} 题</span>`));
+        mocks.forEach(m => body.appendChild(mockCard(m)));
       }
 
       if (st.xTotal) {
