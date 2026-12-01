@@ -1668,6 +1668,182 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: chuanjiang（真题串讲：讲考点 → 拆解真题 → 刷真题）
+   * ========================================================= */
+  const LS_CJ = "ds_chuanjiang_v1";
+  function loadCjState() {
+    try { return JSON.parse(localStorage.getItem(LS_CJ) || "{}"); } catch (e) { return {}; }
+  }
+  let cjState = loadCjState();
+  function saveCjState() { try { localStorage.setItem(LS_CJ, JSON.stringify(cjState)); } catch (e) {} }
+  const isQDone = (qid) => !!cjState[qid];
+
+  const SOURCEMAP = {};
+  SOURCE.forEach(it => { SOURCEMAP[it.qid] = it; });
+
+  function renderChuanjiang(arg) {
+    const chapters = LEARN.chapters;
+    const parts = (arg || "").split("/").filter(Boolean);
+    const ch = chapters.find(c => c.id === parts[0]) || chapters[0];
+    const siNum = parseInt(parts[1], 10);
+    const si = (!isNaN(siNum) && siNum >= 0 && siNum < ch.sections.length) ? siNum : null;
+
+    const exMap = {};
+    chapters.forEach(c => c.sections.forEach(s =>
+      (s.examples || []).forEach(x => { exMap[x.no] = Object.assign({}, x, { chapter: c.title, section: s.title }); })
+    ));
+
+    const frag = document.createDocumentFragment();
+
+    const head = el("div", "card cj-head");
+    head.innerHTML = `<h2>真题串讲</h2>
+      <p>按考纲考点串讲：先吃透本考点的核心知识点与解题模板，再看懂每道真题的考点拆解与母题例题，最后一口气刷完本考点历年真题。</p>`;
+    frag.appendChild(head);
+
+    const layout = el("div", "nav-layout");
+
+    const side = el("aside", "nav-side");
+    chapters.forEach((c, i) => {
+      let qn = 0;
+      Object.keys(NAVQ[c.id] || {}).forEach(k => { qn += NAVQ[c.id][k].length; });
+      const b = el("button", "nav-ch-btn" + (c.id === ch.id ? " on" : ""));
+      b.innerHTML = `<span class="nc-n">${i + 1}</span>
+        <span class="nc-main"><span class="nc-t">${esc(c.title)}</span>
+        <span class="nc-s">${c.sections.length} 考点 · ${qn} 真题</span></span>`;
+      b.addEventListener("click", () => { location.hash = "chuanjiang/" + c.id; });
+      side.appendChild(b);
+    });
+    layout.appendChild(side);
+
+    const main = el("div", "nav-main");
+
+    const secRow = el("div", "cj-sec-row");
+    ch.sections.forEach((sec, idx) => {
+      const qs = (NAVQ[ch.id] || {})[idx] || [];
+      const btn = el("button", "cj-sec-btn" + (si === idx ? " on" : ""),
+        `${idx + 1}. ${esc(sec.title)}<i>${qs.length} 题</i>`);
+      btn.addEventListener("click", () => { location.hash = `chuanjiang/${ch.id}/${idx}`; });
+      secRow.appendChild(btn);
+    });
+    main.appendChild(secRow);
+
+    if (si === null) {
+      main.appendChild(el("div", "card cj-tip", "请在上方选择一个考点，开始「讲 → 拆解 → 刷题」的串讲流程。"));
+      layout.appendChild(main);
+      frag.appendChild(layout);
+      return frag;
+    }
+
+    const sec = ch.sections[si];
+    const key = ch.id + "~" + si;
+    const sk = SKILLS[key] || null;
+    const qs = (NAVQ[ch.id] || {})[si] || [];
+
+    const teach = el("div", "card cj-teach");
+    teach.innerHTML = `<div class="cj-sec-title">${esc(ch.id.replace("ch", ""))}-${si + 1} · ${esc(sec.title)}</div>`;
+    if (sk) {
+      const box = el("div", "nsec-skill");
+      box.appendChild(el("div", "nsk-h", "考点精讲 · 应试技巧"));
+      if (sk.ask) box.appendChild(el("div", "nsk-ask",
+        `<span class="nsk-k">常见问法</span>${esc(sk.ask)}`));
+      if (sk.core && sk.core.length) {
+        box.appendChild(el("div", "nsk-k", "核心知识点"));
+        box.appendChild(el("ul", "nsk-list", sk.core.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      if (sk.steps && sk.steps.length) {
+        box.appendChild(el("div", "nsk-k", "解题步骤 / 答题模板"));
+        box.appendChild(el("ol", "nsk-list", sk.steps.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      if (sk.traps && sk.traps.length) {
+        box.appendChild(el("div", "nsk-k", "易错提醒"));
+        box.appendChild(el("ul", "nsk-list traps", sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      teach.appendChild(box);
+    } else {
+      teach.appendChild(el("div", "nsk-ask", "本考点暂无精讲，请参考教材对应章节。"));
+    }
+    main.appendChild(teach);
+
+    const practice = el("div", "card cj-practice");
+    practice.appendChild(el("div", "cj-pr-head",
+      `<span class="cj-pr-title">真题实战</span><span class="cj-pr-count">共 ${qs.length} 题 · 逐题拆解后即可作答</span>`));
+
+    if (qs.length) {
+      const bar = el("div", "cj-progress");
+      const barFill = el("div", "cj-progress-fill");
+      bar.appendChild(barFill);
+      practice.appendChild(bar);
+      const barTxt = el("div", "cj-progress-txt");
+      practice.appendChild(barTxt);
+      function refreshProgress() {
+        const d = qs.filter(q => isQDone(q.id)).length;
+        barFill.style.width = (d / qs.length * 100) + "%";
+        barTxt.textContent = `已做 ${d} / ${qs.length} 题` + (d === qs.length ? " · 全部完成 ✓" : "");
+      }
+
+      qs.forEach(q => {
+        const item = el("div", "cj-item" + (isQDone(q.id) ? " done" : ""),
+          `<span class="cj-done-tag">✓ 已做</span>`);
+
+        const src = SOURCEMAP[q.id];
+        if (src) {
+          const ex = src.exNo ? exMap[src.exNo] : null;
+          const txt = ex ? `母题例题 ${esc(ex.no)} · ${esc(src.note)}` : esc(src.note);
+          item.appendChild(el("div", "cj-brief",
+            `<span class="cj-brief-rel">${esc(src.rel)}</span><span class="cj-brief-txt">${txt}</span>`));
+        }
+
+        if (src && src.exNo && exMap[src.exNo]) {
+          const ex = exMap[src.exNo];
+          const exToggle = el("button", "cj-ex-toggle", `看母题例题 ${esc(ex.no)} · 先学会再做 ▾`);
+          const exBox = el("div", "cj-ex-box");
+          exBox.style.display = "none";
+          const exq = el("div", "qcard src-ex-q");
+          exq.innerHTML = `<div class="qmeta">${badge("教材例题", "year")}${typeBadgeHtml(ex.type)}</div>
+            <div class="qstem">${esc(ex.stem)}</div>
+            <button class="reveal-btn">查看解法</button>
+            <div class="answer-box"><div class="al">解法</div><div class="ab">${esc(ex.solution || "（资料上解法依赖图示，此处省略）")}</div></div>`;
+          const b2 = exq.querySelector(".reveal-btn");
+          const bx = exq.querySelector(".answer-box");
+          b2.addEventListener("click", () => {
+            const o = bx.classList.toggle("open");
+            b2.textContent = o ? "收起解法" : "查看解法";
+          });
+          exBox.appendChild(exq);
+          exToggle.addEventListener("click", () => {
+            const show = exBox.style.display === "none";
+            exBox.style.display = show ? "" : "none";
+            exToggle.textContent = show ? `收起母题例题 ${esc(ex.no)} ▴` : `看母题例题 ${esc(ex.no)} · 先学会再做 ▾`;
+          });
+          item.appendChild(exToggle);
+          item.appendChild(exBox);
+        }
+
+        const qcard = questionCard(q);
+        const rbtn = qcard.querySelector(".reveal-btn");
+        rbtn.addEventListener("click", () => {
+          if (!isQDone(q.id)) { cjState[q.id] = true; saveCjState(); }
+          item.classList.add("done");
+          refreshProgress();
+        });
+        item.appendChild(qcard);
+
+        practice.appendChild(item);
+      });
+
+      refreshProgress();
+    } else {
+      practice.appendChild(el("div", "cj-empty",
+        "本考点在现有真题库中暂无对应真题，可先掌握上方知识点，或到「考纲导航」查看本考点押题。"));
+    }
+
+    main.appendChild(practice);
+    layout.appendChild(main);
+    frag.appendChild(layout);
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -1675,6 +1851,7 @@
     code: renderCode,
     learn: renderLearn,
     teaching: renderTeaching,
+    chuanjiang: renderChuanjiang,
     bank: renderBank,
     examples: renderExamples,
     analysis: renderAnalysis,
