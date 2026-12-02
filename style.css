@@ -930,3 +930,4 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .kch { font-weight: 700; font-size: 14px; color: var(--primary-dark); margin: 14px 0 6px; padding: 6px 10px; background: #f0f4fb; border-left: 3px solid var(--primary); border-radius: 4px; }
 .kname { text-align: left; font-weight: 600; white-space: nowrap; }
 .ktot { font-weight: 700; color: var(--primary-dark); }
+.ktot-row td { font-weight: 700; background: #f0f4fb; }

@@ -745,25 +745,30 @@
     card.appendChild(hw);
     frag.appendChild(card);
 
-    /* ---- 每年 150 分如何构成（题型分值） ---- */
+    /* ---- 每年 150 分如何构成（章节 × 题型） ---- */
     const ycard = el("div", "card");
-    ycard.appendChild(el("h2", null, "每年 150 分如何构成（中央民族大学，2019–2023）"));
-    const ytRows = [2019, 2020, 2021, 2022, 2023].map(y => {
-      const qy = mzu.filter(q => q.year === y);
-      const cnt = (t) => qy.filter(q => q.type === t);
-      const sc = (t) => cnt(t).reduce((s, q) => s + (q.score || 0), 0);
-      const tot = qy.reduce((s, q) => s + (q.score || 0), 0);
-      const xz = cnt("选择题"), sf = cnt("算法设计题"), jd = cnt("解答题");
-      return `<tr><td class="rowh">${y}</td>` +
-        `<td>${xz.length} 题 · ${sc("选择题")} 分</td>` +
-        `<td>${sf.length} 题 · ${sc("算法设计题")} 分</td>` +
-        `<td>${jd.length} 题 · ${sc("解答题")} 分</td>` +
-        `<td><b>${tot} 分</b></td></tr>`;
-    }).join("");
-    ycard.appendChild(el("div", "heat-wrap",
-      `<table class="heat"><thead><tr><th>年份</th><th>选择题</th><th>算法设计题</th><th>解答题</th><th>合计</th></tr></thead><tbody>${ytRows}</tbody></table>`));
+    ycard.appendChild(el("h2", null, "每年 150 分如何构成（章节 × 题型，中央民族大学 2019–2023）"));
+    [2019, 2020, 2021, 2022, 2023].forEach(y => {
+      let rows = "";
+      let xzTot = 0, sfTot = 0, jdTot = 0;
+      chapters.forEach(ch => {
+        const qy = mzu.filter(q => q.year === y && q.chapter === ch);
+        const sc = (t) => qy.filter(q => q.type === t).reduce((s, q) => s + (q.score || 0), 0);
+        const xz = sc("选择题"), sf = sc("算法设计题"), jd = sc("解答题");
+        xzTot += xz; sfTot += sf; jdTot += jd;
+        const tot = xz + sf + jd;
+        if (!tot) return;
+        const v = (n) => n || "";
+        rows += `<tr><td class="kname">${esc(ch)}</td>` +
+          `<td>${v(xz)}</td><td>${v(sf)}</td><td>${v(jd)}</td><td class="ktot">${tot}</td></tr>`;
+      });
+      ycard.appendChild(el("div", "kch", `${y} 年`));
+      ycard.appendChild(el("div", "heat-wrap",
+        `<table class="heat"><thead><tr><th>章节</th><th>选择题</th><th>算法设计题</th><th>解答题</th><th>小计</th></tr></thead><tbody>${rows}` +
+        `<tr class="ktot-row"><td>合计</td><td>${xzTot}</td><td>${sfTot}</td><td>${jdTot}</td><td>${xzTot + sfTot + jdTot}</td></tr></tbody></table>`));
+    });
     ycard.appendChild(el("div", "insight",
-      "<b>规律：</b>选择题固定 20 题 × 3 分 = 60 分；大题（算法设计题 + 解答题）固定 9 题共 90 分，两类在「40 / 50」与「50 / 40」之间逐年轮换。"));
+      "<b>规律：</b>选择题固定 60 分、大题（算法设计题 + 解答题）固定 90 分；每行即「某章在选择题 / 算法题 / 解答题各占多少分」。"));
     frag.appendChild(ycard);
 
     /* ---- 分值分布热力图（按分数，非题数） ---- */
