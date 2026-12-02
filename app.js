@@ -1844,6 +1844,60 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: plan（冲刺提分：90 → 120 → 150 渐进式）
+   * ========================================================= */
+  function renderPlan() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card plan-head");
+    head.innerHTML = `<h2>${esc(PLAN.title)}</h2><p>${esc(PLAN.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    PLAN.tiers.forEach((t, i) => {
+      const card = el("div", "card plan-tier");
+      card.appendChild(el("div", "plan-tier-hd",
+        `<span class="plan-score">${esc(t.score)}</span><span class="plan-label">${esc(t.label)}</span><span class="plan-days">${esc(t.days)}</span>`));
+      card.appendChild(el("div", "plan-target", `目标拆解：${esc(t.target)}`));
+      card.appendChild(el("div", "plan-idea", esc(t.idea)));
+
+      if (t.choice && t.choice.length) {
+        card.appendChild(el("div", "plan-sec-h", "选择题主攻"));
+        const ul = el("ul", "plan-list");
+        t.choice.forEach(c => {
+          ul.appendChild(el("li", "", `<b>${esc(c.ch)}</b>：${esc(c.items.join(" / "))}`));
+        });
+        card.appendChild(ul);
+      }
+      if (t.templates && t.templates.length) {
+        card.appendChild(el("div", "plan-sec-h", "必背模板"));
+        const ol = el("ol", "plan-list");
+        t.templates.forEach(tpl => {
+          ol.appendChild(el("li", "", `<b>${esc(tpl.name)}</b>${tpl.note ? " · " + esc(tpl.note) : ""}`));
+        });
+        card.appendChild(ol);
+      }
+      if (t.skip && t.skip.length) {
+        card.appendChild(el("div", "plan-sec-h", "本档可放弃"));
+        card.appendChild(el("div", "plan-skip",
+          t.skip.map(s => `<span class="plan-chip">${esc(s)}</span>`).join("")));
+      }
+      if (t.steps && t.steps.length) {
+        card.appendChild(el("div", "plan-sec-h", "每日安排"));
+        const steps = el("div", "plan-steps");
+        t.steps.forEach(s => {
+          steps.appendChild(el("div", "plan-step",
+            `<span class="plan-step-day">${esc(s.day)}</span><div class="plan-step-body"><b>${esc(s.title)}</b><div class="plan-step-desc">${esc(s.desc)}</div></div>`));
+        });
+        card.appendChild(steps);
+      }
+      frag.appendChild(card);
+      if (i < PLAN.tiers.length - 1) {
+        frag.appendChild(el("div", "plan-arrow", "进阶 ↓"));
+      }
+    });
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -1856,6 +1910,7 @@
     examples: renderExamples,
     analysis: renderAnalysis,
     source: renderSource,
+    plan: renderPlan,
   };
 
   function showView(name, arg) {
