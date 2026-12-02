@@ -2143,6 +2143,61 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: backtest（押题回测 & 2027 预测）
+   * ========================================================= */
+  function renderBacktest() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card bt-head");
+    head.innerHTML = `<h2>${esc(BACKTEST.title)}</h2><p>${esc(BACKTEST.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const bt = BACKTEST.backtest;
+    const btCard = el("div", "card");
+    btCard.appendChild(el("h2", null, `回测：用 ${bt.train} 推 ${bt.predict}`));
+    const sum = el("div", "bt-sum");
+    sum.innerHTML = `<div class="bt-hit">${esc(bt.summary)}</div><div class="bt-note">${esc(bt.note)}</div>`;
+    btCard.appendChild(sum);
+
+    btCard.appendChild(el("div", "bt-sec-h", "算法设计题推断规律（训练集）"));
+    const rl = el("ul", "bt-rule");
+    bt.algoRule.forEach(r => rl.appendChild(el("li", "", r)));
+    btCard.appendChild(rl);
+
+    btCard.appendChild(el("div", "bt-sec-h", `${bt.predict} 逐题对照`));
+    bt.questions.forEach(q => {
+      const qcard = el("div", "bt-qg");
+      qcard.appendChild(el("div", "bt-qg-hd", `<b>${esc(q.t)}</b> · ${esc(q.score)} · 命中 ${q.hit}/${q.hit + q.miss}`));
+      const ql = el("div", "bt-qlist");
+      q.list.forEach(([topic, hit]) => {
+        ql.appendChild(el("span", "bt-q " + (hit ? "hit" : "miss"), (hit ? "✓ " : "✗ ") + esc(topic)));
+      });
+      qcard.appendChild(ql);
+      btCard.appendChild(qcard);
+    });
+    frag.appendChild(btCard);
+
+    const p27 = BACKTEST.predict2027;
+    const pCard = el("div", "card");
+    pCard.appendChild(el("h2", null, "2027 押题（用 2018–2023 推）"));
+    pCard.appendChild(el("div", "bt-note", esc(p27.note)));
+    pCard.appendChild(el("div", "bt-sec-h", "选择题"));
+    pCard.appendChild(el("div", "bt-para", esc(p27.choice)));
+
+    pCard.appendChild(el("div", "bt-sec-h", "算法设计题（押 4-5 道）"));
+    const al = el("ul", "bt-pred");
+    p27.algo.forEach(x => al.appendChild(el("li", "", `<span class="bt-p">${esc(x.p)}</span><span class="bt-prob">${esc(x.prob)}</span>`)));
+    pCard.appendChild(al);
+
+    pCard.appendChild(el("div", "bt-sec-h", "解答题（押 4-5 道）"));
+    const jl = el("ul", "bt-pred");
+    p27.jieda.forEach(x => jl.appendChild(el("li", "", `<span class="bt-p">${esc(x.p)}</span><span class="bt-prob">${esc(x.prob)}</span>`)));
+    pCard.appendChild(jl);
+
+    frag.appendChild(pCard);
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -2159,6 +2214,7 @@
     hot: renderHot,
     predict: renderPredict,
     cheat: renderCheat,
+    backtest: renderBacktest,
   };
 
   function showView(name, arg) {
