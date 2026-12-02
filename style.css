@@ -931,3 +931,21 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .kname { text-align: left; font-weight: 600; white-space: nowrap; }
 .ktot { font-weight: 700; color: var(--primary-dark); }
 .ktot-row td { font-weight: 700; background: #f0f4fb; }
+
+/* 分章节押题 */
+.pred-item { margin-bottom: 14px; }
+.pred-hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.pred-name { font-size: 16px; font-weight: 700; color: var(--text); }
+.pred-score { font-size: 13px; font-weight: 700; color: var(--primary-dark); }
+.pred-type { font-size: 12px; color: var(--muted); margin-left: auto; }
+.pred-sec-h { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; margin: 10px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.pred-list { list-style: none; padding: 0; margin: 0 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.pred-list li { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.pred-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #fff; border-radius: 4px; padding: 1px 7px; }
+.pred-xz { background: #3b7bd4; }
+.pred-sf { background: #d4533b; }
+.pred-jd { background: #2f9e6e; }
+.pred-point { font-size: 13.5px; color: var(--text); flex: 1 1 260px; }
+.pred-prob { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+.pred-reason { list-style: disc; padding-left: 20px; margin: 0; display: flex; flex-direction: column; gap: 5px; }
+.pred-reason li { font-size: 13px; color: var(--muted); line-height: 1.6; }

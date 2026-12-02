@@ -2043,6 +2043,44 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: predict（分章节押题，带严谨推论）
+   * ========================================================= */
+  function renderPredict() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card pred-head");
+    head.innerHTML = `<h2>${esc(PREDICT.title)}</h2><p>${esc(PREDICT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    PREDICT.chapters.forEach(ch => {
+      const card = el("div", "card pred-item");
+      card.appendChild(el("div", "pred-hd",
+        `<span class="pred-name">${esc(ch.name)}</span>` +
+        `<span class="pred-score">${esc(ch.score)}</span>` +
+        `<span class="pred-type">${esc(ch.type)}</span>`));
+
+      card.appendChild(el("div", "pred-sec-h", "押题"));
+      const plist = el("ul", "pred-list");
+      ch.predicts.forEach(pr => {
+        const tag = pr.t === "选择题" ? "xz" : pr.t === "算法设计题" ? "sf" : "jd";
+        const li = el("li");
+        li.innerHTML = `<span class="pred-tag pred-${tag}">${esc(pr.t)}</span>` +
+          `<span class="pred-point">${esc(pr.p)}</span>` +
+          `<span class="pred-prob">${esc(pr.prob)}</span>`;
+        plist.appendChild(li);
+      });
+      card.appendChild(plist);
+
+      card.appendChild(el("div", "pred-sec-h", "严谨推论"));
+      const rlist = el("ul", "pred-reason");
+      ch.reasoning.forEach(r => rlist.appendChild(el("li", "", r)));
+      card.appendChild(rlist);
+
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -2057,6 +2095,7 @@
     source: renderSource,
     plan: renderPlan,
     hot: renderHot,
+    predict: renderPredict,
   };
 
   function showView(name, arg) {
