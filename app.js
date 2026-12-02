@@ -1913,6 +1913,62 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: hot（高频考点：学了套路就会做同类题）
+   * ========================================================= */
+  function renderHot() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card hot-head");
+    head.innerHTML = `<h2>${esc(HOT.title)}</h2><p>${esc(HOT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const QS = BANK.questions.filter(q => q.other === false && q.year >= 2019 && q.year <= 2023);
+
+    HOT.items.forEach((h, idx) => {
+      const card = el("div", "card hot-item");
+      card.appendChild(el("div", "hot-hd",
+        `<span class="hot-idx">${idx + 1}</span>` +
+        `<span class="hot-name">${esc(h.name)}</span>` +
+        `<span class="hot-freq">${esc(h.freq)}</span>` +
+        `<span class="hot-ch">${esc(h.chapter)}</span>`));
+      card.appendChild(el("div", "hot-idea", esc(h.idea)));
+
+      const mBtn = el("button", "hot-toggle", "核心套路 ▾");
+      const mBox = el("div", "hot-body");
+      mBox.style.display = "none";
+      const mPre = el("pre", "hot-method");
+      mPre.textContent = h.method;
+      mBox.appendChild(mPre);
+      if (h.variants && h.variants.length) {
+        mBox.appendChild(el("div", "hot-var", `同类变体：${h.variants.map(esc).join("、")}`));
+      }
+      mBtn.addEventListener("click", () => {
+        const show = mBox.style.display === "none";
+        mBox.style.display = show ? "" : "none";
+        mBtn.textContent = show ? "收起套路 ▴" : "核心套路 ▾";
+      });
+      card.appendChild(mBtn);
+      card.appendChild(mBox);
+
+      const qs = QS.filter(q => h.match.some(k => (q.topic || "").includes(k)));
+      if (qs.length) {
+        const qBtn = el("button", "hot-toggle", `同类真题 ${qs.length} 题 ▾`);
+        const qBox = el("div", "hot-qs");
+        qBox.style.display = "none";
+        qs.forEach(q => qBox.appendChild(questionCard(q)));
+        qBtn.addEventListener("click", () => {
+          const show = qBox.style.display === "none";
+          qBox.style.display = show ? "" : "none";
+          qBtn.textContent = show ? `收起真题 ▴` : `同类真题 ${qs.length} 题 ▾`;
+        });
+        card.appendChild(qBtn);
+        card.appendChild(qBox);
+      }
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -1926,6 +1982,7 @@
     analysis: renderAnalysis,
     source: renderSource,
     plan: renderPlan,
+    hot: renderHot,
   };
 
   function showView(name, arg) {

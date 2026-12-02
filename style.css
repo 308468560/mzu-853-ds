@@ -910,3 +910,18 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .plan-step-body b { color: var(--text); }
 .plan-step-desc { color: var(--muted); margin-top: 2px; }
 .plan-arrow { text-align: center; color: var(--primary); font-weight: 700; font-size: 13px; margin: -4px 0 14px; }
+
+/* 高频考点 */
+.hot-item { margin-bottom: 14px; }
+.hot-hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.hot-idx { font-size: 12px; font-weight: 700; color: #fff; background: var(--primary); border-radius: 6px; padding: 1px 8px; }
+.hot-name { font-size: 15px; font-weight: 700; color: var(--text); }
+.hot-freq { font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+.hot-ch { font-size: 12px; color: var(--muted); margin-left: auto; }
+.hot-idea { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.hot-toggle { background: none; border: none; padding: 0; cursor: pointer; font-size: 12.5px; color: var(--primary); font-weight: 600; margin-bottom: 6px; }
+.hot-toggle:hover { text-decoration: underline; }
+.hot-body { margin-bottom: 6px; }
+.hot-method { margin: 0 0 6px; padding: 10px 12px; background: #f6f8fc; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 1.7; color: #333; white-space: pre-wrap; word-break: break-word; }
+.hot-var { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.hot-qs { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
