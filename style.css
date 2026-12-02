@@ -925,3 +925,8 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .hot-method { margin: 0 0 6px; padding: 10px 12px; background: #f6f8fc; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 1.7; color: #333; white-space: pre-wrap; word-break: break-word; }
 .hot-var { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
 .hot-qs { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+
+/* 考点级分值构成 */
+.kch { font-weight: 700; font-size: 14px; color: var(--primary-dark); margin: 14px 0 6px; padding: 6px 10px; background: #f0f4fb; border-left: 3px solid var(--primary); border-radius: 4px; }
+.kname { text-align: left; font-weight: 600; white-space: nowrap; }
+.ktot { font-weight: 700; color: var(--primary-dark); }

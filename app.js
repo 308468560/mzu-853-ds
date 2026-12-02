@@ -788,6 +788,32 @@
     scard.appendChild(el("div", "heat-wrap", stable));
     frag.appendChild(scard);
 
+    /* ---- 考点级分值构成（先章后节 × 题型 × 年份） ---- */
+    const kcard = el("div", "card");
+    kcard.appendChild(el("h2", null, "考点级分值构成（先章后节，按题型 × 年份拆解）"));
+    LEARN.chapters.forEach(ch => {
+      let rows = "";
+      ch.sections.forEach((sec, si) => {
+        const qs = ((NAVQ[ch.id] || {})[si] || [])
+          .filter(q => q.school === "中央民族大学" && q.year >= 2019 && q.year <= 2023);
+        if (!qs.length) return;
+        const sc = (t) => qs.filter(q => q.type === t).reduce((s, q) => s + (q.score || 0), 0);
+        const ys = (y) => qs.filter(q => q.year === y).reduce((s, q) => s + (q.score || 0), 0);
+        const tot = qs.reduce((s, q) => s + (q.score || 0), 0);
+        const v = (n) => n || "·";
+        rows += `<tr><td class="kname">${esc(sec.title)}</td>` +
+          `<td>${v(sc("选择题"))}</td><td>${v(sc("解答题"))}</td><td>${v(sc("算法设计题"))}</td>` +
+          [2019, 2020, 2021, 2022, 2023].map(y => `<td>${v(ys(y))}</td>`).join("") +
+          `<td class="ktot">${tot}</td></tr>`;
+      });
+      if (rows) {
+        kcard.appendChild(el("div", "kch", esc(ch.title)));
+        kcard.appendChild(el("div", "heat-wrap",
+          `<table class="heat"><thead><tr><th>考点</th><th>选择</th><th>解答</th><th>算法</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>合计</th></tr></thead><tbody>${rows}</tbody></table>`));
+      }
+    });
+    frag.appendChild(kcard);
+
     /* type distribution */
     const typeCounts = {};
     BANK.questions.forEach(q => typeCounts[q.type] = (typeCounts[q.type] || 0) + 1);
