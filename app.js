@@ -1869,10 +1869,25 @@
         card.appendChild(ul);
       }
       if (t.templates && t.templates.length) {
-        card.appendChild(el("div", "plan-sec-h", "必背模板"));
-        const ol = el("ol", "plan-list");
+        card.appendChild(el("div", "plan-sec-h", "必背模板（点开看代码 / 步骤）"));
+        const ol = el("ol", "plan-list plan-tpl");
         t.templates.forEach(tpl => {
-          ol.appendChild(el("li", "", `<b>${esc(tpl.name)}</b>${tpl.note ? " · " + esc(tpl.note) : ""}`));
+          const li = el("li");
+          li.appendChild(el("span", "", `<b>${esc(tpl.name)}</b>${tpl.note ? " · " + esc(tpl.note) : ""}`));
+          if (tpl.code) {
+            const btn = el("button", "plan-code-toggle", "查看代码 ▾");
+            const pre = el("pre", "plan-code");
+            pre.textContent = tpl.code;
+            pre.style.display = "none";
+            btn.addEventListener("click", () => {
+              const show = pre.style.display === "none";
+              pre.style.display = show ? "block" : "none";
+              btn.textContent = show ? "收起 ▴" : "查看代码 ▾";
+            });
+            li.appendChild(btn);
+            li.appendChild(pre);
+          }
+          ol.appendChild(li);
         });
         card.appendChild(ol);
       }
