@@ -745,6 +745,49 @@
     card.appendChild(hw);
     frag.appendChild(card);
 
+    /* ---- 每年 150 分如何构成（题型分值） ---- */
+    const ycard = el("div", "card");
+    ycard.appendChild(el("h2", null, "每年 150 分如何构成（中央民族大学，2019–2023）"));
+    const ytRows = [2019, 2020, 2021, 2022, 2023].map(y => {
+      const qy = mzu.filter(q => q.year === y);
+      const cnt = (t) => qy.filter(q => q.type === t);
+      const sc = (t) => cnt(t).reduce((s, q) => s + (q.score || 0), 0);
+      const tot = qy.reduce((s, q) => s + (q.score || 0), 0);
+      const xz = cnt("选择题"), sf = cnt("算法设计题"), jd = cnt("解答题");
+      return `<tr><td class="rowh">${y}</td>` +
+        `<td>${xz.length} 题 · ${sc("选择题")} 分</td>` +
+        `<td>${sf.length} 题 · ${sc("算法设计题")} 分</td>` +
+        `<td>${jd.length} 题 · ${sc("解答题")} 分</td>` +
+        `<td><b>${tot} 分</b></td></tr>`;
+    }).join("");
+    ycard.appendChild(el("div", "heat-wrap",
+      `<table class="heat"><thead><tr><th>年份</th><th>选择题</th><th>算法设计题</th><th>解答题</th><th>合计</th></tr></thead><tbody>${ytRows}</tbody></table>`));
+    ycard.appendChild(el("div", "insight",
+      "<b>规律：</b>选择题固定 20 题 × 3 分 = 60 分；大题（算法设计题 + 解答题）固定 9 题共 90 分，两类在「40 / 50」与「50 / 40」之间逐年轮换。"));
+    frag.appendChild(ycard);
+
+    /* ---- 分值分布热力图（按分数，非题数） ---- */
+    const scard = el("div", "card");
+    scard.appendChild(el("h2", null, "年份 × 章节 分值矩阵（中央民族大学，2019–2023 满分卷）"));
+    const sYears = [2019, 2020, 2021, 2022, 2023];
+    const scoreOf = (y, ch) => mzu.filter(q => q.year === y && q.chapter === ch)
+      .reduce((s, q) => s + (q.score || 0), 0);
+    const smax = Math.max(...sYears.flatMap(y => chapters.map(ch => scoreOf(y, ch))), 1);
+    let stable = `<table class="heat"><thead><tr><th>年份</th>${
+      chapters.map(c => `<th>${esc(c.replace("、", "\n、"))}</th>`).join("")}</tr></thead><tbody>`;
+    sYears.forEach(y => {
+      stable += `<tr><td class="rowh">${y}</td>`;
+      chapters.forEach(ch => {
+        const v = scoreOf(y, ch);
+        const a = v ? (0.12 + 0.78 * v / smax).toFixed(2) : 0;
+        stable += `<td${v ? ` style="background:rgba(47,74,138,${a});color:${a > 0.55 ? "#fff" : "#23272f"}"` : ' class="cell0"'}>${v || "·"}</td>`;
+      });
+      stable += `</tr>`;
+    });
+    stable += `</tbody></table>`;
+    scard.appendChild(el("div", "heat-wrap", stable));
+    frag.appendChild(scard);
+
     /* type distribution */
     const typeCounts = {};
     BANK.questions.forEach(q => typeCounts[q.type] = (typeCounts[q.type] || 0) + 1);
