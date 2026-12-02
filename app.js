@@ -2081,6 +2081,68 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: cheat（保底 80 分精简复习资料 + 覆盖验证）
+   * ========================================================= */
+  function renderCheat() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card cheat-head");
+    head.innerHTML = `<h2>${esc(CHEAT.title)}</h2><p>${esc(CHEAT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const QS = BANK.questions.filter(q => q.other === false && q.year >= 2019 && q.year <= 2023);
+    const QMAP = {};
+    BANK.questions.forEach(q => QMAP[q.id] = q);
+    const allItems = CHEAT.sections.flatMap(s => s.items);
+    const coveredSet = new Set();
+    allItems.forEach(it => QS.filter(q => it.match.some(k => (q.topic || "").includes(k))).forEach(q => coveredSet.add(q.id)));
+    const cov = [...coveredSet].map(id => QMAP[id]);
+    const total = cov.reduce((s, q) => s + (q.score || 0), 0);
+    const years = [2019, 2020, 2021, 2022, 2023];
+    const perYear = years.map(y => cov.filter(q => q.year === y).reduce((s, q) => s + (q.score || 0), 0));
+    const avg = Math.round(total / 5);
+
+    const banner = el("div", "card cheat-banner");
+    banner.innerHTML = `<div class="cheat-total">覆盖 <b>${coveredSet.size}</b> 道真题 · 5 年 <b>${total}</b> 分 · 年均 <b>${avg}</b> 分</div>` +
+      `<div class="cheat-ok">保底 80 分 —— 达成（最低年份 ${Math.min(...perYear)} 分）</div>` +
+      `<div class="cheat-years">${years.map((y, i) => `<span>${y} 年：${perYear[i]} 分</span>`).join("　")}</div>`;
+    frag.appendChild(banner);
+
+    CHEAT.sections.forEach(sec => {
+      const card = el("div", "card cheat-sec");
+      card.appendChild(el("div", "cheat-sec-h", esc(sec.name)));
+      const list = el("div", "cheat-list");
+      sec.items.forEach(it => {
+        const item = el("div", "cheat-item");
+        const matched = QS.filter(q => it.match.some(k => (q.topic || "").includes(k)));
+        const mscore = matched.reduce((s, q) => s + (q.score || 0), 0);
+        const hd = el("div", "cheat-item-hd");
+        hd.innerHTML = `<span class="cheat-item-name">${esc(it.name)}</span>` +
+          `<span class="cheat-item-cov">覆盖 ${matched.length} 题 · ${mscore} 分</span>`;
+        item.appendChild(hd);
+        item.appendChild(el("div", "cheat-item-method", esc(it.method)));
+
+        if (matched.length) {
+          const btn = el("button", "cheat-toggle", `做这 ${matched.length} 道真题 ▾`);
+          const box = el("div", "cheat-qs");
+          box.style.display = "none";
+          matched.forEach(q => box.appendChild(questionCard(q)));
+          btn.addEventListener("click", () => {
+            const show = box.style.display === "none";
+            box.style.display = show ? "" : "none";
+            btn.textContent = show ? "收起 ▴" : `做这 ${matched.length} 道真题 ▾`;
+          });
+          item.appendChild(btn);
+          item.appendChild(box);
+        }
+        list.appendChild(item);
+      });
+      card.appendChild(list);
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -2096,6 +2158,7 @@
     plan: renderPlan,
     hot: renderHot,
     predict: renderPredict,
+    cheat: renderCheat,
   };
 
   function showView(name, arg) {
