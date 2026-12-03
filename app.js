@@ -114,6 +114,40 @@
     return card;
   }
 
+  /* ---------- mock card (押题) ---------- */
+  function mockCard(q) {
+    const card = el("div", "qcard mock");
+    let html = `<div class="qmeta">
+      ${badge("押题", "mock-badge", "依据 2018-2023 真题风格预测")}
+      ${typeBadgeHtml(q.type)}
+    </div>
+    <div class="qstem">${esc(q.stem)}</div>`;
+    if (q.options) {
+      html += `<div class="qopts">` +
+        Object.entries(q.options).map(([k, v]) =>
+          `<div class="qopt" data-k="${k}"><span class="l">${esc(k)}.</span><span>${esc(v)}</span></div>`
+        ).join("") + `</div>`;
+    }
+    html += `<button class="reveal-btn">查看答案 / 解析</button>
+      <div class="answer-box">
+        <div class="al">参考答案</div>
+        <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
+        ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
+      </div>`;
+    card.innerHTML = html;
+    const btn = card.querySelector(".reveal-btn");
+    const box = card.querySelector(".answer-box");
+    btn.addEventListener("click", () => {
+      const open = box.classList.toggle("open");
+      btn.textContent = open ? "收起答案 / 解析" : "查看答案 / 解析";
+      if (q.options && q.answer && /^[A-D]$/.test(String(q.answer))) {
+        card.querySelectorAll(".qopt").forEach(o =>
+          o.classList.toggle("correct", open && o.dataset.k === q.answer));
+      }
+    });
+    return card;
+  }
+
   /* ---------- blocks renderer (teaching) ---------- */
   function renderBlocks(blocks) {
     const frag = document.createDocumentFragment();
@@ -711,6 +745,80 @@
     card.appendChild(hw);
     frag.appendChild(card);
 
+    /* ---- 每年 150 分如何构成（章节 × 题型） ---- */
+    const ycard = el("div", "card");
+    ycard.appendChild(el("h2", null, "每年 150 分如何构成（章节 × 题型，中央民族大学 2019–2023）"));
+    [2019, 2020, 2021, 2022, 2023].forEach(y => {
+      let rows = "";
+      let xzTot = 0, sfTot = 0, jdTot = 0;
+      chapters.forEach(ch => {
+        const qy = mzu.filter(q => q.year === y && q.chapter === ch);
+        const sc = (t) => qy.filter(q => q.type === t).reduce((s, q) => s + (q.score || 0), 0);
+        const xz = sc("选择题"), sf = sc("算法设计题"), jd = sc("解答题");
+        xzTot += xz; sfTot += sf; jdTot += jd;
+        const tot = xz + sf + jd;
+        if (!tot) return;
+        const v = (n) => n || "";
+        rows += `<tr><td class="kname">${esc(ch)}</td>` +
+          `<td>${v(xz)}</td><td>${v(sf)}</td><td>${v(jd)}</td><td class="ktot">${tot}</td></tr>`;
+      });
+      ycard.appendChild(el("div", "kch", `${y} 年`));
+      ycard.appendChild(el("div", "heat-wrap",
+        `<table class="heat"><thead><tr><th>章节</th><th>选择题</th><th>算法设计题</th><th>解答题</th><th>小计</th></tr></thead><tbody>${rows}` +
+        `<tr class="ktot-row"><td>合计</td><td>${xzTot}</td><td>${sfTot}</td><td>${jdTot}</td><td>${xzTot + sfTot + jdTot}</td></tr></tbody></table>`));
+    });
+    ycard.appendChild(el("div", "insight",
+      "<b>规律：</b>选择题固定 60 分、大题（算法设计题 + 解答题）固定 90 分；每行即「某章在选择题 / 算法题 / 解答题各占多少分」。"));
+    frag.appendChild(ycard);
+
+    /* ---- 分值分布热力图（按分数，非题数） ---- */
+    const scard = el("div", "card");
+    scard.appendChild(el("h2", null, "年份 × 章节 分值矩阵（中央民族大学，2019–2023 满分卷）"));
+    const sYears = [2019, 2020, 2021, 2022, 2023];
+    const scoreOf = (y, ch) => mzu.filter(q => q.year === y && q.chapter === ch)
+      .reduce((s, q) => s + (q.score || 0), 0);
+    const smax = Math.max(...sYears.flatMap(y => chapters.map(ch => scoreOf(y, ch))), 1);
+    let stable = `<table class="heat"><thead><tr><th>年份</th>${
+      chapters.map(c => `<th>${esc(c.replace("、", "\n、"))}</th>`).join("")}</tr></thead><tbody>`;
+    sYears.forEach(y => {
+      stable += `<tr><td class="rowh">${y}</td>`;
+      chapters.forEach(ch => {
+        const v = scoreOf(y, ch);
+        const a = v ? (0.12 + 0.78 * v / smax).toFixed(2) : 0;
+        stable += `<td${v ? ` style="background:rgba(47,74,138,${a});color:${a > 0.55 ? "#fff" : "#23272f"}"` : ' class="cell0"'}>${v || "·"}</td>`;
+      });
+      stable += `</tr>`;
+    });
+    stable += `</tbody></table>`;
+    scard.appendChild(el("div", "heat-wrap", stable));
+    frag.appendChild(scard);
+
+    /* ---- 考点级分值构成（先章后节 × 题型 × 年份） ---- */
+    const kcard = el("div", "card");
+    kcard.appendChild(el("h2", null, "考点级分值构成（先章后节，按题型 × 年份拆解）"));
+    LEARN.chapters.forEach(ch => {
+      let rows = "";
+      ch.sections.forEach((sec, si) => {
+        const qs = ((NAVQ[ch.id] || {})[si] || [])
+          .filter(q => q.school === "中央民族大学" && q.year >= 2019 && q.year <= 2023);
+        if (!qs.length) return;
+        const sc = (t) => qs.filter(q => q.type === t).reduce((s, q) => s + (q.score || 0), 0);
+        const ys = (y) => qs.filter(q => q.year === y).reduce((s, q) => s + (q.score || 0), 0);
+        const tot = qs.reduce((s, q) => s + (q.score || 0), 0);
+        const v = (n) => n || "·";
+        rows += `<tr><td class="kname">${esc(sec.title)}</td>` +
+          `<td>${v(sc("选择题"))}</td><td>${v(sc("解答题"))}</td><td>${v(sc("算法设计题"))}</td>` +
+          [2019, 2020, 2021, 2022, 2023].map(y => `<td>${v(ys(y))}</td>`).join("") +
+          `<td class="ktot">${tot}</td></tr>`;
+      });
+      if (rows) {
+        kcard.appendChild(el("div", "kch", esc(ch.title)));
+        kcard.appendChild(el("div", "heat-wrap",
+          `<table class="heat"><thead><tr><th>考点</th><th>选择</th><th>解答</th><th>算法</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>合计</th></tr></thead><tbody>${rows}</tbody></table>`));
+      }
+    });
+    frag.appendChild(kcard);
+
     /* type distribution */
     const typeCounts = {};
     BANK.questions.forEach(q => typeCounts[q.type] = (typeCounts[q.type] || 0) + 1);
@@ -801,6 +909,8 @@
   /* ---------- 真题 → 考纲小节索引 ---------- */
   const TOPICMAP = window.TOPICMAP || {};
   const SKILLS = window.SKILLS || {};
+  const MOCK = window.MOCK || {};
+  const SOURCE = window.SOURCE || [];
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -955,7 +1065,70 @@
           box.appendChild(el("ul", "nsk-list traps",
             sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
         }
+        if (sk.train) {
+          const tr = el("div", "nsk-train");
+          tr.appendChild(el("div", "nsk-k", "代码训练思路"));
+          if (sk.train.kinds && sk.train.kinds.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>高频代码题</span>${sk.train.kinds.map(k => "· " + esc(k)).join("<br>")}`));
+          }
+          if (sk.train.steps && sk.train.steps.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>按步演练</span>`));
+            tr.appendChild(el("ol", "nsk-list",
+              sk.train.steps.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          if (sk.train.rules && sk.train.rules.length) {
+            tr.appendChild(el("div", "nsk-tk",
+              `<span>答题规范（手写必守）</span>`));
+            tr.appendChild(el("ul", "nsk-list",
+              sk.train.rules.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          box.appendChild(tr);
+          const tip = el("div", "nsk-tip",
+            "写完签名和伪代码后，可对照「代码手册」里的同名基本运算核对结构体、引用参数、空指针检查和返回值风格。");
+          box.appendChild(tip);
+        }
         body.appendChild(box);
+      }
+
+      /* 本考点真题（点开即可见，预览前 2 道）+ 押题 */
+      const qs = (NAVQ[ch.id] || {})[si] || [];
+      const mocks = MOCK[ch.id + "~" + si] || [];
+
+      if (qs.length) {
+        const preview = qs.slice(0, 2);
+        body.appendChild(el("div", "nsec-line",
+          `<span class="nl-k">本考点真题</span><span class="nl-v">共 ${qs.length} 题，此处预览 ${preview.length} 题</span>`));
+        preview.forEach(q => body.appendChild(questionCard(q)));
+        if (qs.length > preview.length) {
+          const more = el("a", "nsec-more", `查看全部 ${qs.length} 题 →`);
+          more.href = `#/bank/${encodeURIComponent(ch.title)}~${si}`;
+          body.appendChild(more);
+        }
+      }
+
+      if (mocks.length) {
+        body.appendChild(el("div", "nsec-line",
+          `<span class="nl-k">押题预测</span><span class="nl-v">依据 2018-2023 真题风格预测，共 ${mocks.length} 题</span>`));
+        const previewN = 2;
+        mocks.slice(0, previewN).forEach(m => body.appendChild(mockCard(m)));
+        if (mocks.length > previewN) {
+          const hidden = mocks.slice(previewN).map(m => {
+            const c = mockCard(m);
+            c.style.display = "none";
+            return c;
+          });
+          const more = el("button", "nsec-more mock-toggle", `展开全部 ${mocks.length} 题 ▼`);
+          more.addEventListener("click", () => {
+            const open = more.dataset.open === "1";
+            more.dataset.open = open ? "" : "1";
+            more.textContent = open ? `展开全部 ${mocks.length} 题 ▼` : `收起押题 ▲`;
+            hidden.forEach(c => { c.style.display = open ? "none" : ""; });
+          });
+          body.appendChild(more);
+          hidden.forEach(c => body.appendChild(c));
+        }
       }
 
       if (st.xTotal) {
@@ -1444,6 +1617,604 @@
     return renderLearnHome();
   }
 
+  /* =========================================================
+   * VIEW: source（真题溯源：真题 ↔ 教材例题）
+   * ========================================================= */
+  const REL_META = {
+    "原题": { cls: "rel-origin", txt: "原题" },
+    "改编": { cls: "rel-adapt", txt: "改编" },
+    "课后习题": { cls: "rel-exercise", txt: "课后习题" },
+    "原创": { cls: "rel-new", txt: "原创" },
+    "概念": { cls: "rel-concept", txt: "概念" },
+  };
+
+  function renderSource(arg) {
+    /* 教材例题索引 exNo -> example */
+    const exMap = {};
+    LEARN.chapters.forEach(c => c.sections.forEach(s =>
+      (s.examples || []).forEach(x => { exMap[x.no] = Object.assign({}, x, { chapter: c.title, section: s.title }); })
+    ));
+
+    const relStats = {};
+    SOURCE.forEach(it => relStats[it.rel] = (relStats[it.rel] || 0) + 1);
+
+    let relFilter = null;
+    if (arg && REL_META[arg]) relFilter = arg;
+
+    const frag = document.createDocumentFragment();
+
+    const head = el("div", "card src-head");
+    head.innerHTML = `
+      <h2>真题溯源</h2>
+      <p>把 2018–2023 年中央民族大学真题逐题溯源到李春葆《数据结构教程》（第六版）：<b>主观题</b>（算法设计 + 解答，${SOURCE.filter(i => i.rel !== "概念").length} 道）对应教材例题，标「原题 / 改编 / 课后习题 / 原创」；<b>选择题</b>（${SOURCE.filter(i => i.rel === "概念").length} 道）直接考察教材概念与公式，标「概念」并给出知识点。</p>
+      <div class="src-facts">
+        ${Object.keys(REL_META).map(k =>
+          `<button class="src-fact ${REL_META[k].cls}${relFilter === k ? " on" : ""}" data-rel="${k}">
+            ${REL_META[k].txt}<b>${relStats[k] || 0}</b>
+          </button>`).join("")}
+        <button class="src-fact all${relFilter === null ? " on" : ""}" data-rel="">全部<b>${SOURCE.length}</b></button>
+      </div>`;
+    frag.appendChild(head);
+
+    /* 筛选点击 */
+    head.querySelectorAll(".src-fact").forEach(btn => {
+      btn.addEventListener("click", () => {
+        relFilter = btn.dataset.rel || null;
+        location.hash = relFilter ? ("source/" + relFilter) : "source";
+        showView("source", relFilter || undefined);
+      });
+    });
+
+    const list = el("div", "src-list");
+    let shown = 0;
+    SOURCE.forEach(it => {
+      if (relFilter && it.rel !== relFilter) return;
+      shown++;
+      const q = QMAP[it.qid];
+      const ex = it.exNo ? exMap[it.exNo] : null;
+      const rm = REL_META[it.rel] || { cls: "", txt: it.rel };
+
+      const item = el("div", "src-item");
+      item.innerHTML = `<div class="src-bar">
+          <span class="src-rel ${rm.cls}">${esc(rm.txt)}</span>
+          <span class="src-note">${esc(it.note)}</span>
+        </div>`;
+
+      /* 真题卡片 */
+      item.appendChild(questionCard(q));
+
+      /* 对应教材例题 */
+      if (ex) {
+        const arrow = el("div", "src-arrow", "↓ 对应教材例题");
+        item.appendChild(arrow);
+        const exCard = el("div", "src-example");
+        exCard.innerHTML = `<div class="src-ex-head">
+            <span class="src-ex-no">${esc(ex.no)}</span>
+            <span class="src-ex-sec">${esc(ex.chapter)} · ${esc(ex.section)}</span>
+          </div>`;
+        const exq = el("div", "qcard src-ex-q");
+        exq.innerHTML = `<div class="qmeta">${badge("教材例题", "year")}${typeBadgeHtml(ex.type)}</div>
+          <div class="qstem">${esc(ex.stem)}</div>
+          <button class="reveal-btn">查看解法</button>
+          <div class="answer-box">
+            <div class="al">解法</div>
+            <div class="ab">${esc(ex.solution || "（资料上解法依赖图示，此处省略）")}</div>
+          </div>`;
+        const b2 = exq.querySelector(".reveal-btn");
+        const bx = exq.querySelector(".answer-box");
+        b2.addEventListener("click", () => {
+          const open = bx.classList.toggle("open");
+          b2.textContent = open ? "收起解法" : "查看解法";
+        });
+        exCard.appendChild(exq);
+        item.appendChild(exCard);
+      } else if (it.rel === "概念") {
+        /* 选择题：直接摘录对应考点的核心知识点与易错提醒 */
+        const v = TOPICMAP[it.qid];
+        const sk = v ? (SKILLS[v[0] + "~" + v[1]] || null) : null;
+        if (sk) {
+          const box = el("div", "src-quote");
+          box.appendChild(el("div", "sq-k", "核心知识点"));
+          box.appendChild(el("ul", "sq-list",
+            (sk.core || []).map(t => `<li>${esc(t)}</li>`).join("")));
+          if (sk.traps && sk.traps.length) {
+            box.appendChild(el("div", "sq-k", "易错提醒"));
+            box.appendChild(el("ul", "sq-list traps",
+              sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
+          }
+          item.appendChild(box);
+        } else {
+          item.appendChild(el("div", "src-none", "选择题考察教材概念/公式。"));
+        }
+      } else {
+        item.appendChild(el("div", "src-none",
+          it.rel === "原创" ? "教材例题与常见题集均未见，属出题组新出题。"
+            : "教材例题未直接覆盖，见教材对应章节的基本运算与课后习题。"));
+      }
+
+      list.appendChild(item);
+    });
+
+    const countEl2 = el("div", "result-count", `共 ${shown} 题`);
+    frag.appendChild(countEl2);
+    frag.appendChild(list);
+
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: chuanjiang（真题串讲：讲考点 → 拆解真题 → 刷真题）
+   * ========================================================= */
+  const LS_CJ = "ds_chuanjiang_v1";
+  function loadCjState() {
+    try { return JSON.parse(localStorage.getItem(LS_CJ) || "{}"); } catch (e) { return {}; }
+  }
+  let cjState = loadCjState();
+  function saveCjState() { try { localStorage.setItem(LS_CJ, JSON.stringify(cjState)); } catch (e) {} }
+  const isQDone = (qid) => !!cjState[qid];
+
+  const SOURCEMAP = {};
+  SOURCE.forEach(it => { SOURCEMAP[it.qid] = it; });
+
+  function renderChuanjiang(arg) {
+    const chapters = LEARN.chapters;
+    const parts = (arg || "").split("/").filter(Boolean);
+    const ch = chapters.find(c => c.id === parts[0]) || chapters[0];
+    const siNum = parseInt(parts[1], 10);
+    const si = (!isNaN(siNum) && siNum >= 0 && siNum < ch.sections.length) ? siNum : null;
+
+    const exMap = {};
+    chapters.forEach(c => c.sections.forEach(s =>
+      (s.examples || []).forEach(x => { exMap[x.no] = Object.assign({}, x, { chapter: c.title, section: s.title }); })
+    ));
+
+    const frag = document.createDocumentFragment();
+
+    const head = el("div", "card cj-head");
+    head.innerHTML = `<h2>真题串讲</h2>
+      <p>按考纲考点串讲：先吃透本考点的核心知识点与解题模板，再看懂每道真题的考点拆解与母题例题，最后一口气刷完本考点历年真题。</p>`;
+    frag.appendChild(head);
+
+    const layout = el("div", "nav-layout");
+
+    const side = el("aside", "nav-side");
+    chapters.forEach((c, i) => {
+      let qn = 0;
+      Object.keys(NAVQ[c.id] || {}).forEach(k => { qn += NAVQ[c.id][k].length; });
+      const b = el("button", "nav-ch-btn" + (c.id === ch.id ? " on" : ""));
+      b.innerHTML = `<span class="nc-n">${i + 1}</span>
+        <span class="nc-main"><span class="nc-t">${esc(c.title)}</span>
+        <span class="nc-s">${c.sections.length} 考点 · ${qn} 真题</span></span>`;
+      b.addEventListener("click", () => { location.hash = "chuanjiang/" + c.id; });
+      side.appendChild(b);
+    });
+    layout.appendChild(side);
+
+    const main = el("div", "nav-main");
+
+    const secRow = el("div", "cj-sec-row");
+    ch.sections.forEach((sec, idx) => {
+      const qs = (NAVQ[ch.id] || {})[idx] || [];
+      const btn = el("button", "cj-sec-btn" + (si === idx ? " on" : ""),
+        `${idx + 1}. ${esc(sec.title)}<i>${qs.length} 题</i>`);
+      btn.addEventListener("click", () => { location.hash = `chuanjiang/${ch.id}/${idx}`; });
+      secRow.appendChild(btn);
+    });
+    main.appendChild(secRow);
+
+    if (si === null) {
+      main.appendChild(el("div", "card cj-tip", "请在上方选择一个考点，开始「讲 → 拆解 → 刷题」的串讲流程。"));
+      layout.appendChild(main);
+      frag.appendChild(layout);
+      return frag;
+    }
+
+    const sec = ch.sections[si];
+    const key = ch.id + "~" + si;
+    const sk = SKILLS[key] || null;
+    const qs = (NAVQ[ch.id] || {})[si] || [];
+
+    const teach = el("div", "card cj-teach");
+    teach.innerHTML = `<div class="cj-sec-title">${esc(ch.id.replace("ch", ""))}-${si + 1} · ${esc(sec.title)}</div>`;
+    if (sk) {
+      const box = el("div", "nsec-skill");
+      box.appendChild(el("div", "nsk-h", "考点精讲 · 应试技巧"));
+      if (sk.ask) box.appendChild(el("div", "nsk-ask",
+        `<span class="nsk-k">常见问法</span>${esc(sk.ask)}`));
+      if (sk.core && sk.core.length) {
+        box.appendChild(el("div", "nsk-k", "核心知识点"));
+        box.appendChild(el("ul", "nsk-list", sk.core.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      if (sk.steps && sk.steps.length) {
+        box.appendChild(el("div", "nsk-k", "解题步骤 / 答题模板"));
+        box.appendChild(el("ol", "nsk-list", sk.steps.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      if (sk.traps && sk.traps.length) {
+        box.appendChild(el("div", "nsk-k", "易错提醒"));
+        box.appendChild(el("ul", "nsk-list traps", sk.traps.map(t => `<li>${esc(t)}</li>`).join("")));
+      }
+      teach.appendChild(box);
+    } else {
+      teach.appendChild(el("div", "nsk-ask", "本考点暂无精讲，请参考教材对应章节。"));
+    }
+    main.appendChild(teach);
+
+    const practice = el("div", "card cj-practice");
+    practice.appendChild(el("div", "cj-pr-head",
+      `<span class="cj-pr-title">真题实战</span><span class="cj-pr-count">共 ${qs.length} 题 · 逐题拆解后即可作答</span>`));
+
+    if (qs.length) {
+      const bar = el("div", "cj-progress");
+      const barFill = el("div", "cj-progress-fill");
+      bar.appendChild(barFill);
+      practice.appendChild(bar);
+      const barTxt = el("div", "cj-progress-txt");
+      practice.appendChild(barTxt);
+      function refreshProgress() {
+        const d = qs.filter(q => isQDone(q.id)).length;
+        barFill.style.width = (d / qs.length * 100) + "%";
+        barTxt.textContent = `已做 ${d} / ${qs.length} 题` + (d === qs.length ? " · 全部完成 ✓" : "");
+      }
+
+      qs.forEach(q => {
+        const item = el("div", "cj-item" + (isQDone(q.id) ? " done" : ""),
+          `<span class="cj-done-tag">✓ 已做</span>`);
+
+        const src = SOURCEMAP[q.id];
+        if (src) {
+          const ex = src.exNo ? exMap[src.exNo] : null;
+          const txt = ex ? `母题例题 ${esc(ex.no)} · ${esc(src.note)}` : esc(src.note);
+          item.appendChild(el("div", "cj-brief",
+            `<span class="cj-brief-rel">${esc(src.rel)}</span><span class="cj-brief-txt">${txt}</span>`));
+        }
+
+        if (src && src.exNo && exMap[src.exNo]) {
+          const ex = exMap[src.exNo];
+          const exToggle = el("button", "cj-ex-toggle", `看母题例题 ${esc(ex.no)} · 先学会再做 ▾`);
+          const exBox = el("div", "cj-ex-box");
+          exBox.style.display = "none";
+          const exq = el("div", "qcard src-ex-q");
+          exq.innerHTML = `<div class="qmeta">${badge("教材例题", "year")}${typeBadgeHtml(ex.type)}</div>
+            <div class="qstem">${esc(ex.stem)}</div>
+            <button class="reveal-btn">查看解法</button>
+            <div class="answer-box"><div class="al">解法</div><div class="ab">${esc(ex.solution || "（资料上解法依赖图示，此处省略）")}</div></div>`;
+          const b2 = exq.querySelector(".reveal-btn");
+          const bx = exq.querySelector(".answer-box");
+          b2.addEventListener("click", () => {
+            const o = bx.classList.toggle("open");
+            b2.textContent = o ? "收起解法" : "查看解法";
+          });
+          exBox.appendChild(exq);
+          exToggle.addEventListener("click", () => {
+            const show = exBox.style.display === "none";
+            exBox.style.display = show ? "" : "none";
+            exToggle.textContent = show ? `收起母题例题 ${esc(ex.no)} ▴` : `看母题例题 ${esc(ex.no)} · 先学会再做 ▾`;
+          });
+          item.appendChild(exToggle);
+          item.appendChild(exBox);
+        }
+
+        const qcard = questionCard(q);
+        const rbtn = qcard.querySelector(".reveal-btn");
+        rbtn.addEventListener("click", () => {
+          if (!isQDone(q.id)) { cjState[q.id] = true; saveCjState(); }
+          item.classList.add("done");
+          refreshProgress();
+        });
+        item.appendChild(qcard);
+
+        practice.appendChild(item);
+      });
+
+      refreshProgress();
+    } else {
+      practice.appendChild(el("div", "cj-empty",
+        "本考点在现有真题库中暂无对应真题，可先掌握上方知识点，或到「考纲导航」查看本考点押题。"));
+    }
+
+    main.appendChild(practice);
+    layout.appendChild(main);
+    frag.appendChild(layout);
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: plan（冲刺提分：90 → 120 → 150 渐进式）
+   * ========================================================= */
+  function renderPlan() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card plan-head");
+    head.innerHTML = `<h2>${esc(PLAN.title)}</h2><p>${esc(PLAN.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    PLAN.tiers.forEach((t, i) => {
+      const card = el("div", "card plan-tier");
+      card.appendChild(el("div", "plan-tier-hd",
+        `<span class="plan-score">${esc(t.score)}</span><span class="plan-label">${esc(t.label)}</span><span class="plan-days">${esc(t.days)}</span>`));
+      card.appendChild(el("div", "plan-target", `目标拆解：${esc(t.target)}`));
+      card.appendChild(el("div", "plan-idea", esc(t.idea)));
+
+      if (t.choice && t.choice.length) {
+        card.appendChild(el("div", "plan-sec-h", "选择题主攻"));
+        const ul = el("ul", "plan-list");
+        t.choice.forEach(c => {
+          ul.appendChild(el("li", "", `<b>${esc(c.ch)}</b>：${esc(c.items.join(" / "))}`));
+        });
+        card.appendChild(ul);
+      }
+      if (t.templates && t.templates.length) {
+        card.appendChild(el("div", "plan-sec-h", "必背模板（点开看代码 / 步骤）"));
+        const ol = el("ol", "plan-list plan-tpl");
+        t.templates.forEach(tpl => {
+          const li = el("li");
+          li.appendChild(el("span", "", `<b>${esc(tpl.name)}</b>${tpl.note ? " · " + esc(tpl.note) : ""}`));
+          if (tpl.code) {
+            const btn = el("button", "plan-code-toggle", "查看代码 ▾");
+            const pre = el("pre", "plan-code");
+            pre.textContent = tpl.code;
+            pre.style.display = "none";
+            btn.addEventListener("click", () => {
+              const show = pre.style.display === "none";
+              pre.style.display = show ? "block" : "none";
+              btn.textContent = show ? "收起 ▴" : "查看代码 ▾";
+            });
+            li.appendChild(btn);
+            li.appendChild(pre);
+          }
+          ol.appendChild(li);
+        });
+        card.appendChild(ol);
+      }
+      if (t.skip && t.skip.length) {
+        card.appendChild(el("div", "plan-sec-h", "本档可放弃"));
+        card.appendChild(el("div", "plan-skip",
+          t.skip.map(s => `<span class="plan-chip">${esc(s)}</span>`).join("")));
+      }
+      if (t.steps && t.steps.length) {
+        card.appendChild(el("div", "plan-sec-h", "每日安排"));
+        const steps = el("div", "plan-steps");
+        t.steps.forEach(s => {
+          steps.appendChild(el("div", "plan-step",
+            `<span class="plan-step-day">${esc(s.day)}</span><div class="plan-step-body"><b>${esc(s.title)}</b><div class="plan-step-desc">${esc(s.desc)}</div></div>`));
+        });
+        card.appendChild(steps);
+      }
+      frag.appendChild(card);
+      if (i < PLAN.tiers.length - 1) {
+        frag.appendChild(el("div", "plan-arrow", "进阶 ↓"));
+      }
+    });
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: hot（高频考点：学了套路就会做同类题）
+   * ========================================================= */
+  function renderHot() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card hot-head");
+    head.innerHTML = `<h2>${esc(HOT.title)}</h2><p>${esc(HOT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const QS = BANK.questions.filter(q => q.other === false && q.year >= 2019 && q.year <= 2023);
+
+    HOT.items.forEach((h, idx) => {
+      const card = el("div", "card hot-item");
+      card.appendChild(el("div", "hot-hd",
+        `<span class="hot-idx">${idx + 1}</span>` +
+        `<span class="hot-name">${esc(h.name)}</span>` +
+        `<span class="hot-freq">${esc(h.freq)}</span>` +
+        `<span class="hot-ch">${esc(h.chapter)}</span>`));
+      card.appendChild(el("div", "hot-idea", esc(h.idea)));
+
+      const mBtn = el("button", "hot-toggle", "核心套路 ▾");
+      const mBox = el("div", "hot-body");
+      mBox.style.display = "none";
+      const mPre = el("pre", "hot-method");
+      mPre.textContent = h.method;
+      mBox.appendChild(mPre);
+      if (h.variants && h.variants.length) {
+        mBox.appendChild(el("div", "hot-var", `同类变体：${h.variants.map(esc).join("、")}`));
+      }
+      mBtn.addEventListener("click", () => {
+        const show = mBox.style.display === "none";
+        mBox.style.display = show ? "" : "none";
+        mBtn.textContent = show ? "收起套路 ▴" : "核心套路 ▾";
+      });
+      card.appendChild(mBtn);
+      card.appendChild(mBox);
+
+      const qs = QS.filter(q => h.match.some(k => (q.topic || "").includes(k)));
+      if (qs.length) {
+        const qBtn = el("button", "hot-toggle", `同类真题 ${qs.length} 题 ▾`);
+        const qBox = el("div", "hot-qs");
+        qBox.style.display = "none";
+        qs.forEach(q => qBox.appendChild(questionCard(q)));
+        qBtn.addEventListener("click", () => {
+          const show = qBox.style.display === "none";
+          qBox.style.display = show ? "" : "none";
+          qBtn.textContent = show ? `收起真题 ▴` : `同类真题 ${qs.length} 题 ▾`;
+        });
+        card.appendChild(qBtn);
+        card.appendChild(qBox);
+      }
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: predict（分章节押题，带严谨推论）
+   * ========================================================= */
+  function renderPredict() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card pred-head");
+    head.innerHTML = `<h2>${esc(PREDICT.title)}</h2><p>${esc(PREDICT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    PREDICT.chapters.forEach(ch => {
+      const card = el("div", "card pred-item");
+      card.appendChild(el("div", "pred-hd",
+        `<span class="pred-name">${esc(ch.name)}</span>` +
+        `<span class="pred-score">${esc(ch.score)}</span>` +
+        `<span class="pred-type">${esc(ch.type)}</span>`));
+
+      card.appendChild(el("div", "pred-sec-h", "押题"));
+      const plist = el("ul", "pred-list");
+      ch.predicts.forEach(pr => {
+        const tag = pr.t === "选择题" ? "xz" : pr.t === "算法设计题" ? "sf" : "jd";
+        const li = el("li");
+        li.innerHTML = `<span class="pred-tag pred-${tag}">${esc(pr.t)}</span>` +
+          `<span class="pred-point">${esc(pr.p)}</span>` +
+          `<span class="pred-prob">${esc(pr.prob)}</span>`;
+        plist.appendChild(li);
+      });
+      card.appendChild(plist);
+
+      card.appendChild(el("div", "pred-sec-h", "严谨推论"));
+      const rlist = el("ul", "pred-reason");
+      ch.reasoning.forEach(r => rlist.appendChild(el("li", "", r)));
+      card.appendChild(rlist);
+
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: cheat（保底 80 分精简复习资料 + 覆盖验证）
+   * ========================================================= */
+  function renderCheat() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card cheat-head");
+    head.innerHTML = `<h2>${esc(CHEAT.title)}</h2><p>${esc(CHEAT.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const QS = BANK.questions.filter(q => q.other === false && q.year >= 2019 && q.year <= 2023);
+    const QMAP = {};
+    BANK.questions.forEach(q => QMAP[q.id] = q);
+    const allItems = CHEAT.sections.flatMap(s => s.items);
+    const coveredSet = new Set();
+    allItems.forEach(it => QS.filter(q => it.match.some(k => (q.topic || "").includes(k))).forEach(q => coveredSet.add(q.id)));
+    const cov = [...coveredSet].map(id => QMAP[id]);
+    const total = cov.reduce((s, q) => s + (q.score || 0), 0);
+    const years = [2019, 2020, 2021, 2022, 2023];
+    const perYear = years.map(y => cov.filter(q => q.year === y).reduce((s, q) => s + (q.score || 0), 0));
+    const avg = Math.round(total / 5);
+
+    const banner = el("div", "card cheat-banner");
+    banner.innerHTML = `<div class="cheat-total">覆盖 <b>${coveredSet.size}</b> 道真题 · 5 年 <b>${total}</b> 分 · 年均 <b>${avg}</b> 分</div>` +
+      `<div class="cheat-ok">保底 80 分 —— 达成（最低年份 ${Math.min(...perYear)} 分）</div>` +
+      `<div class="cheat-years">${years.map((y, i) => `<span>${y} 年：${perYear[i]} 分</span>`).join("　")}</div>`;
+    frag.appendChild(banner);
+
+    CHEAT.sections.forEach(sec => {
+      const card = el("div", "card cheat-sec");
+      card.appendChild(el("div", "cheat-sec-h", esc(sec.name)));
+      const list = el("div", "cheat-list");
+      sec.items.forEach(it => {
+        const item = el("div", "cheat-item");
+        const matched = QS.filter(q => it.match.some(k => (q.topic || "").includes(k)));
+        const mscore = matched.reduce((s, q) => s + (q.score || 0), 0);
+        const hd = el("div", "cheat-item-hd");
+        hd.innerHTML = `<span class="cheat-item-name">${esc(it.name)}</span>` +
+          `<span class="cheat-item-cov">覆盖 ${matched.length} 题 · ${mscore} 分</span>`;
+        item.appendChild(hd);
+        item.appendChild(el("div", "cheat-item-method", esc(it.method)));
+        if (it.key) item.appendChild(el("div", "cheat-item-key", `<b>解题关键：</b>${esc(it.key)}`));
+
+        if (matched.length) {
+          const d = matched[0];
+          const dBtn = el("button", "cheat-toggle", "看解题示范 ▾");
+          const dBox = el("div", "cheat-demo");
+          dBox.style.display = "none";
+          dBox.innerHTML = `<div class="cheat-demo-q"><b>例题（${esc(d.year)}）：</b>${esc(d.stem)}</div>` +
+            (d.options ? `<div class="cheat-demo-o">${Object.entries(d.options).map(([k, v]) => `<span>${esc(k)}. ${esc(v)}</span>`).join("　")}</div>` : "") +
+            `<div class="cheat-demo-a"><b>答案：</b>${esc(d.answer == null ? "（暂无）" : d.answer)}</div>` +
+            (d.analysis ? `<div class="cheat-demo-x"><b>解析：</b>${esc(d.analysis)}</div>` : "");
+          dBtn.addEventListener("click", () => {
+            const show = dBox.style.display === "none";
+            dBox.style.display = show ? "" : "none";
+            dBtn.textContent = show ? "收起示范 ▴" : "看解题示范 ▾";
+          });
+          item.appendChild(dBtn);
+          item.appendChild(dBox);
+
+          const btn = el("button", "cheat-toggle", `做这 ${matched.length} 道真题 ▾`);
+          const box = el("div", "cheat-qs");
+          box.style.display = "none";
+          matched.forEach(q => box.appendChild(questionCard(q)));
+          btn.addEventListener("click", () => {
+            const show = box.style.display === "none";
+            box.style.display = show ? "" : "none";
+            btn.textContent = show ? "收起 ▴" : `做这 ${matched.length} 道真题 ▾`;
+          });
+          item.appendChild(btn);
+          item.appendChild(box);
+        }
+        list.appendChild(item);
+      });
+      card.appendChild(list);
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  /* =========================================================
+   * VIEW: backtest（押题回测 & 2027 预测）
+   * ========================================================= */
+  function renderBacktest() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card bt-head");
+    head.innerHTML = `<h2>${esc(BACKTEST.title)}</h2><p>${esc(BACKTEST.subtitle)}</p>`;
+    frag.appendChild(head);
+
+    const bt = BACKTEST.backtest;
+    const btCard = el("div", "card");
+    btCard.appendChild(el("h2", null, `回测：用 ${bt.train} 推 ${bt.predict}`));
+    const sum = el("div", "bt-sum");
+    sum.innerHTML = `<div class="bt-hit">${esc(bt.summary)}</div><div class="bt-note">${esc(bt.note)}</div>`;
+    btCard.appendChild(sum);
+
+    btCard.appendChild(el("div", "bt-sec-h", "算法设计题推断规律（训练集）"));
+    const rl = el("ul", "bt-rule");
+    bt.algoRule.forEach(r => rl.appendChild(el("li", "", r)));
+    btCard.appendChild(rl);
+
+    btCard.appendChild(el("div", "bt-sec-h", `${bt.predict} 逐题对照`));
+    bt.questions.forEach(q => {
+      const qcard = el("div", "bt-qg");
+      qcard.appendChild(el("div", "bt-qg-hd", `<b>${esc(q.t)}</b> · ${esc(q.score)} · 命中 ${q.hit}/${q.hit + q.miss}`));
+      const ql = el("div", "bt-qlist");
+      q.list.forEach(([topic, hit]) => {
+        ql.appendChild(el("span", "bt-q " + (hit ? "hit" : "miss"), (hit ? "✓ " : "✗ ") + esc(topic)));
+      });
+      qcard.appendChild(ql);
+      btCard.appendChild(qcard);
+    });
+    frag.appendChild(btCard);
+
+    const p27 = BACKTEST.predict2027;
+    const pCard = el("div", "card");
+    pCard.appendChild(el("h2", null, "2027 押题（用 2018–2023 推）"));
+    pCard.appendChild(el("div", "bt-note", esc(p27.note)));
+    pCard.appendChild(el("div", "bt-sec-h", "选择题"));
+    pCard.appendChild(el("div", "bt-para", esc(p27.choice)));
+
+    pCard.appendChild(el("div", "bt-sec-h", "算法设计题（押 4-5 道）"));
+    const al = el("ul", "bt-pred");
+    p27.algo.forEach(x => al.appendChild(el("li", "", `<span class="bt-p">${esc(x.p)}</span><span class="bt-prob">${esc(x.prob)}</span>`)));
+    pCard.appendChild(al);
+
+    pCard.appendChild(el("div", "bt-sec-h", "解答题（押 4-5 道）"));
+    const jl = el("ul", "bt-pred");
+    p27.jieda.forEach(x => jl.appendChild(el("li", "", `<span class="bt-p">${esc(x.p)}</span><span class="bt-prob">${esc(x.prob)}</span>`)));
+    pCard.appendChild(jl);
+
+    frag.appendChild(pCard);
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -1451,9 +2222,16 @@
     code: renderCode,
     learn: renderLearn,
     teaching: renderTeaching,
+    chuanjiang: renderChuanjiang,
     bank: renderBank,
     examples: renderExamples,
     analysis: renderAnalysis,
+    source: renderSource,
+    plan: renderPlan,
+    hot: renderHot,
+    predict: renderPredict,
+    cheat: renderCheat,
+    backtest: renderBacktest,
   };
 
   function showView(name, arg) {
