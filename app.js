@@ -2306,6 +2306,296 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: bootcamp（7天满分工作台：一页式学习闭环）
+   * ========================================================= */
+  const LS_BC = "ds_bootcamp_v1";
+  const BOOTCAMP = window.BOOTCAMP || { days: [] };
+  function loadBcState() {
+    try { return JSON.parse(localStorage.getItem(LS_BC) || "{}"); } catch (e) { return {}; }
+  }
+  function saveBcState(s) { try { localStorage.setItem(LS_BC, JSON.stringify(s)); } catch (e) {} }
+  const bcState = loadBcState();
+  const bcDone = (qid) => !!bcState[qid];
+  const bcMark = (qid, ok) => {
+    bcState[qid] = ok ? 1 : 0; // 1 对，0 错
+    saveBcState(bcState);
+  };
+
+  // 取某天检测题的题目列表
+  function bootcampQuestions(day) {
+    const d = day.detect || {};
+    const qs = [];
+    // 1) 押题（按 mockKeys）
+    (d.mockKeys || []).forEach(k => {
+      (MOCK[k] || []).forEach(q => qs.push(Object.assign({ source: "mock" }, q)));
+    });
+    // 2) 若需综合/母题，则额外并入母题对应真题
+    if (d.algo) {
+      (ALGO.templates || []).forEach(t => {
+        (t.variants || []).forEach(v => {
+          const q = QMAP[v.qid];
+          if (q) qs.push(Object.assign({ source: "algo", tag: t.name }, q));
+        });
+      });
+    }
+    // 3) 全卷模拟：并入民大历年算法设计题 + 选择题样本
+    if (d.full) {
+      BANK.questions.filter(q => q.school === "中央民族大学" && q.type === "算法设计题")
+        .slice(0, 12).forEach(q => qs.push(Object.assign({ source: "real" }, q)));
+    }
+    // 去重（按 id）
+    const seen = new Set(); const out = [];
+    qs.forEach(q => {
+      const key = q.id || (q.stem || "").slice(0, 40);
+      if (!seen.has(key)) { seen.add(key); out.push(q); }
+    });
+    return out;
+  }
+
+  // 某天的完成度（已标记的题 / 总题）
+  function bootcampProgress(day) {
+    const qs = bootcampQuestions(day);
+    if (!qs.length) return { done: 0, total: 0, ok: 0, pct: 0 };
+    let done = 0, ok = 0;
+    qs.forEach(q => {
+      const key = q.id || q.stem.slice(0, 40);
+      if (bcState[key] !== undefined) { done++; if (bcState[key] === 1) ok++; }
+    });
+    return { done, total: qs.length, ok, pct: Math.round(done / qs.length * 100) };
+  }
+
+  // 内置刷题器：选择题可点选作答，非选择题看答案自判
+  function bootcampQuiz(day) {
+    const qs = bootcampQuestions(day);
+    const box = el("div", "bc-quiz");
+    if (!qs.length) {
+      box.appendChild(el("div", "bc-empty", "本日暂无可刷题目。"));
+      return box;
+    }
+    const bar = el("div", "bc-quiz-bar");
+    const fill = el("div", "bc-quiz-fill");
+    const txt = el("div", "bc-quiz-txt");
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    box.appendChild(txt);
+    const refresh = () => {
+      const p = bootcampProgress(day);
+      fill.style.width = p.pct + "%";
+      txt.innerHTML = `已完成 <b>${p.done}</b> / ${p.total} 题 · 正确 <b>${p.ok}</b> · 正确率 ${p.done ? Math.round(p.ok / p.done * 100) : 0}%`;
+    };
+    refresh();
+
+    const list = el("div", "bc-quiz-list");
+    qs.forEach(q => {
+      const key = q.id || q.stem.slice(0, 40);
+      const st = bcState[key];
+      const card = el("div", "qcard bc-q " + (st !== undefined ? (st === 1 ? "bc-ok" : "bc-wrong") : ""));
+      const tag = q.source === "mock" ? "押题" : (q.source === "algo" ? "母题·" + (q.tag || "") : (q.source === "real" ? "真题" : "真题"));
+      let html = `<div class="qmeta">
+        ${badge(tag, q.source === "mock" ? "mock-badge" : "year")}
+        ${typeBadgeHtml(q.type)}
+        ${st !== undefined ? `<span class="bc-flag">${st === 1 ? "✓ 已做对" : "✗ 已做错"}</span>` : ""}
+      </div>
+      <div class="qstem">${esc(q.stem)}</div>`;
+
+      // 选择题：可点选作答
+      const isChoice = q.options && q.answer && /^[A-D]$/.test(String(q.answer));
+      if (q.options) {
+        html += `<div class="qopts">` +
+          Object.entries(q.options).map(([k, v]) =>
+            `<div class="qopt bc-opt" data-k="${k}"><span class="l">${esc(k)}.</span><span>${esc(v)}</span></div>`
+          ).join("") + `</div>`;
+      }
+      html += `<button class="reveal-btn">查看答案 / 解析</button>
+        <div class="answer-box">
+          <div class="al">参考答案</div>
+          <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
+          ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
+        </div>`;
+      card.innerHTML = html;
+
+      const btn = card.querySelector(".reveal-btn");
+      const abox = card.querySelector(".answer-box");
+      btn.addEventListener("click", () => {
+        const open = abox.classList.toggle("open");
+        btn.textContent = open ? "收起答案 / 解析" : "查看答案 / 解析";
+        if (isChoice) {
+          card.querySelectorAll(".qopt").forEach(o =>
+            o.classList.toggle("correct", open && o.dataset.k === q.answer));
+        }
+      });
+
+      if (isChoice) {
+        card.querySelectorAll(".bc-opt").forEach(o => {
+          o.addEventListener("click", () => {
+            if (o.classList.contains("correct")) return; // 已揭示答案后禁止再点
+            const pick = o.dataset.k;
+            const right = String(q.answer);
+            // 记录对错
+            bcMark(key, pick === right);
+            // 视觉反馈
+            card.querySelectorAll(".bc-opt").forEach(x => {
+              x.classList.remove("bc-picked", "bc-right", "bc-wrong");
+              if (x.dataset.k === right) x.classList.add("bc-right");
+            });
+            if (pick !== right) o.classList.add("bc-wrong");
+            // 打开答案
+            abox.classList.add("open");
+            btn.textContent = "收起答案 / 解析";
+            card.classList.remove("bc-ok", "bc-wrong");
+            card.classList.add(pick === right ? "bc-ok" : "bc-wrong");
+            refresh();
+          });
+        });
+      } else {
+        // 非选择题：自判按钮
+        const self = el("div", "bc-selfjudge");
+        self.innerHTML = `<button class="bc-self-btn bc-self-yes">我会做 ✓</button>
+          <button class="bc-self-btn bc-self-no">不会 ✗</button>`;
+        self.querySelector(".bc-self-yes").addEventListener("click", () => {
+          bcMark(key, 1);
+          card.classList.remove("bc-ok", "bc-wrong"); card.classList.add("bc-ok");
+          refresh();
+        });
+        self.querySelector(".bc-self-no").addEventListener("click", () => {
+          bcMark(key, 0);
+          card.classList.remove("bc-ok", "bc-wrong"); card.classList.add("bc-wrong");
+          refresh();
+        });
+        card.appendChild(self);
+      }
+      list.appendChild(card);
+    });
+    box.appendChild(list);
+    return box;
+  }
+
+  function renderBootcamp(arg) {
+    const frag = document.createDocumentFragment();
+    const days = BOOTCAMP.days || [];
+    const selDay = days.find(d => d.id === arg) || days[0];
+
+    // 头部
+    const head = el("div", "card bc-head");
+    const totalQ = days.reduce((s, d) => s + bootcampQuestions(d).length, 0);
+    const totalDone = days.reduce((s, d) => s + bootcampProgress(d).done, 0);
+    const totalPct = totalQ ? Math.round(totalDone / totalQ * 100) : 0;
+    head.innerHTML = `<h2>${esc(BOOTCAMP.title)}</h2><p>${esc(BOOTCAMP.subtitle)}</p>
+      <div class="bc-head-meter">
+        <div class="bc-head-bar"><div class="bc-head-fill" style="width:${totalPct}%"></div></div>
+        <div class="bc-head-txt">总进度 ${totalDone}/${totalQ} 题 · ${totalPct}% · 目标 <b>${esc(BOOTCAMP.goal)}</b></div>
+      </div>`;
+    frag.appendChild(head);
+
+    const layout = el("div", "bc-layout");
+
+    // 左侧：7 天进度导航
+    const side = el("aside", "bc-side");
+    const dayList = el("div", "bc-daylist");
+    days.forEach((d, i) => {
+      const p = bootcampProgress(d);
+      const b = el("button", "bc-day-btn" + (d.id === selDay.id ? " on" : "") + (p.pct === 100 ? " done" : ""));
+      b.innerHTML = `<span class="bc-d-num">${i + 1}</span>
+        <span class="bc-d-body">
+          <span class="bc-d-day">${esc(d.day)}</span>
+          <span class="bc-d-target">${esc(d.target)}</span>
+          <span class="bc-d-meta">${esc(d.score)} · ${p.done}/${p.total} 题</span>
+        </span>
+        <span class="bc-d-bar"><i style="width:${p.pct}%"></i></span>`;
+      b.addEventListener("click", () => {
+        location.hash = "bootcamp/" + d.id;
+        showView("bootcamp", d.id);
+      });
+      dayList.appendChild(b);
+    });
+    side.appendChild(dayList);
+    layout.appendChild(side);
+
+    // 主区
+    const main = el("div", "bc-main");
+
+    // 当日概览
+    const ov = el("div", "card bc-day-head");
+    ov.innerHTML = `<div class="bc-day-title">${esc(selDay.day)} · ${esc(selDay.theme)}</div>
+      <div class="bc-day-score">目标分值 <b>${esc(selDay.score)}</b> · 占比 ${esc(selDay.ratio)}</div>
+      <div class="bc-day-focus">${esc(selDay.focus)}</div>`;
+    main.appendChild(ov);
+
+    // 知识点 → 应试技巧
+    const skillCard = el("div", "card bc-skill");
+    skillCard.appendChild(el("h2", null, "① 知识点 → 应试技巧"));
+    const coreList = el("ul", "bc-core");
+    (selDay.core || []).forEach(c => coreList.appendChild(el("li", "", esc(c))));
+    skillCard.appendChild(coreList);
+
+    // 技巧卡片（对应 SKILLS）
+    const tipList = el("div", "bc-tips");
+    (selDay.skills || []).forEach(sk => {
+      const s = SKILLS[sk.key];
+      if (!s) return;
+      const tip = el("div", "bc-tip");
+      const hd = el("div", "bc-tip-hd");
+      hd.innerHTML = `<span class="bc-tip-key">${esc(sk.tip)}</span>`;
+      tip.appendChild(hd);
+      if (s.core && s.core.length) {
+        const ul = el("ul", "bc-tip-list");
+        s.core.forEach(c => ul.appendChild(el("li", "", esc(c))));
+        tip.appendChild(ul);
+      }
+      if (s.steps && s.steps.length) {
+        const ol = el("ol", "bc-tip-list");
+        s.steps.forEach(c => ol.appendChild(el("li", "", esc(c))));
+        tip.appendChild(ol);
+      }
+      if (s.traps && s.traps.length) {
+        tip.appendChild(el("div", "bc-tip-traps", "易错：" + s.traps.map(esc).join("；")));
+      }
+      if (s.train) {
+        const tbtn = el("button", "bc-train-toggle", "代码训练思路 ▾");
+        const tbox = el("div", "bc-train");
+        tbox.style.display = "none";
+        if (s.train.kinds) tbox.appendChild(el("div", "bc-train-k", s.train.kinds.map(esc).join("　·　")));
+        if (s.train.rules) {
+          const rl = el("ul", "bc-tip-list");
+          s.train.rules.forEach(r => rl.appendChild(el("li", "", esc(r))));
+          tbox.appendChild(rl);
+        }
+        tbtn.addEventListener("click", () => {
+          const open = tbox.style.display === "none";
+          tbox.style.display = open ? "" : "none";
+          tbtn.textContent = open ? "收起代码训练 ▴" : "代码训练思路 ▾";
+        });
+        tip.appendChild(tbtn);
+        tip.appendChild(tbox);
+      }
+      tipList.appendChild(tip);
+    });
+    skillCard.appendChild(tipList);
+    main.appendChild(skillCard);
+
+    // 内置刷题器
+    const quizCard = el("div", "card bc-quiz-card");
+    quizCard.appendChild(el("h2", null, "② 技巧打例题与真题（即时反馈，自动存进度）"));
+    quizCard.appendChild(bootcampQuiz(selDay));
+    main.appendChild(quizCard);
+
+    layout.appendChild(main);
+    frag.appendChild(layout);
+
+    // 里程碑
+    const ms = el("div", "card bc-milestone");
+    ms.appendChild(el("h2", null, "阶段里程碑"));
+    const ml = el("div", "bc-milestones");
+    (BOOTCAMP.milestones || []).forEach(m => {
+      ml.appendChild(el("div", "bc-ms", `<b>${esc(m.day)}</b><span>${esc(m.desc)}</span>`));
+    });
+    ms.appendChild(ml);
+    frag.appendChild(ms);
+
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -2324,6 +2614,7 @@
     cheat: renderCheat,
     backtest: renderBacktest,
     algo: renderAlgo,
+    bootcamp: renderBootcamp,
   };
 
   function showView(name, arg) {

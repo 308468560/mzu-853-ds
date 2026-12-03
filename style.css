@@ -794,8 +794,8 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 }
 
 /* ---- 页面头部说明（各学习模块统一） ---- */
-.cj-head h2, .plan-head h2, .hot-head h2, .pred-head h2, .cheat-head h2, .bt-head h2, .src-head h2, .algo-head h2 { margin-bottom: 6px; }
-.cj-head p, .plan-head p, .hot-head p, .pred-head p, .cheat-head p, .bt-head p, .src-head p, .algo-head p { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin: 0 0 12px; }
+.cj-head h2, .plan-head h2, .hot-head h2, .pred-head h2, .cheat-head h2, .bt-head h2, .src-head h2, .algo-head h2, .bc-head h2 { margin-bottom: 6px; }
+.cj-head p, .plan-head p, .hot-head p, .pred-head p, .cheat-head p, .bt-head p, .src-head p, .algo-head p, .bc-head p { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin: 0 0 12px; }
 
 /* ---- 算法母题 ---- */
 .algo-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -861,7 +861,6 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .algo-p-how { margin-top: 4px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
 
 /* ---- 真题溯源 ---- */
-.src-head h2 { margin-bottom: 6px; }
 .src-head p { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin: 0 0 12px; }
 .src-facts { display: flex; flex-wrap: wrap; gap: 8px; }
 .src-fact {
@@ -1060,3 +1059,125 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .bt-pred li { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .bt-p { font-size: 13.5px; color: var(--text); flex: 1 1 300px; }
 .bt-prob { font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+
+/* ============ 7天满分工作台 ============ */
+.bc-head-meter { margin-top: 6px; }
+.bc-head-bar {
+  height: 10px; border-radius: 999px; background: #e8ecf3; overflow: hidden;
+}
+.bc-head-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--primary));
+  transition: width .4s ease;
+}
+.bc-head-txt { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.bc-head-txt b { color: #c0392b; }
+
+.bc-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+.bc-side { position: sticky; top: 72px; }
+.bc-daylist { display: flex; flex-direction: column; gap: 8px; }
+.bc-day-btn {
+  display: block; width: 100%; text-align: left; padding: 14px 14px 12px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  cursor: pointer; font-family: inherit; transition: all .15s; position: relative;
+  overflow: hidden;
+}
+.bc-day-btn:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(47,74,138,.08); }
+.bc-day-btn.on { border-color: var(--primary); background: #f5f8ff; box-shadow: 0 2px 12px rgba(47,74,138,.12); }
+.bc-day-btn.done .bc-d-num { background: #2f7d50; }
+.bc-d-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px; background: var(--primary);
+  color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 6px;
+}
+.bc-d-body { display: flex; flex-direction: column; gap: 2px; }
+.bc-d-day { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+.bc-d-target { font-size: 12.5px; color: var(--text); line-height: 1.4; }
+.bc-d-meta { font-size: 11.5px; color: var(--muted); }
+.bc-d-bar { display: block; height: 4px; background: #e8ecf3; border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.bc-d-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+
+.bc-main { display: flex; flex-direction: column; gap: 16px; }
+.bc-day-head {
+  background: linear-gradient(135deg, #f5f8ff 0%, #eef3fb 100%);
+  border-left: 4px solid var(--primary);
+}
+.bc-day-title { font-size: 18px; font-weight: 800; color: var(--primary-dark); }
+.bc-day-score { margin-top: 6px; font-size: 13.5px; color: var(--text); }
+.bc-day-score b { color: #c0392b; font-size: 15px; }
+.bc-day-focus { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+.bc-core { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.bc-core li {
+  position: relative; padding: 8px 12px 8px 28px; font-size: 13.5px;
+  background: #fafbfe; border: 1px solid #edf0f7; border-radius: 6px; line-height: 1.6;
+}
+.bc-core li::before {
+  content: "▸"; position: absolute; left: 12px; color: var(--accent); font-weight: 700;
+}
+
+.bc-tips { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.bc-tip {
+  padding: 12px 14px; border: 1px solid #f0e4c8; border-radius: 8px;
+  background: #fffdf7;
+}
+.bc-tip-hd { margin-bottom: 6px; }
+.bc-tip-key {
+  display: inline-block; font-size: 13px; font-weight: 700; color: #8a5a12;
+  padding: 3px 10px; background: #fdf0d5; border-radius: 999px;
+}
+.bc-tip-list { margin: 6px 0 0; padding-left: 20px; }
+.bc-tip-list li { font-size: 13px; line-height: 1.7; color: var(--text); }
+.bc-tip-traps { margin-top: 8px; font-size: 12.5px; color: #8a4b2f; line-height: 1.6; }
+.bc-train-toggle {
+  margin-top: 8px; padding: 4px 12px; border: 1px solid var(--line);
+  background: #fff; border-radius: 6px; font-size: 12px; font-weight: 600;
+  color: var(--primary); cursor: pointer; font-family: inherit;
+}
+.bc-train-toggle:hover { border-color: var(--primary); }
+.bc-train { margin-top: 8px; padding: 10px 12px; background: #fafbfe; border-radius: 6px; }
+.bc-train-k { font-size: 12.5px; color: var(--primary-dark); font-weight: 600; line-height: 1.6; }
+
+/* 刷题器 */
+.bc-quiz { margin-top: 8px; }
+.bc-quiz-bar { height: 8px; background: #e8ecf3; border-radius: 999px; overflow: hidden; }
+.bc-quiz-fill { height: 100%; background: linear-gradient(90deg, #2f7d50, #4caf7a); transition: width .4s; border-radius: 999px; }
+.bc-quiz-txt { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.bc-quiz-txt b { color: var(--primary-dark); }
+.bc-quiz-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.bc-q { position: relative; }
+.bc-q.bc-ok { border-left: 4px solid #2f7d50; }
+.bc-q.bc-wrong { border-left: 4px solid #c0392b; }
+.bc-flag { font-size: 11px; padding: 1px 8px; border-radius: 4px; font-weight: 700; }
+.bc-ok .bc-flag { background: #e6f4ec; color: #2f7d50; }
+.bc-wrong .bc-flag { background: #fdeaea; color: #c0392b; }
+.bc-opt { cursor: pointer; transition: all .12s; }
+.bc-opt:hover { background: #f0f4fb; }
+.bc-opt.bc-picked { outline: 2px solid var(--primary); }
+.bc-opt.bc-right { background: #e6f4ec; color: #2f7d50; font-weight: 600; }
+.bc-opt.bc-wrong { background: #fdeaea; color: #c0392b; font-weight: 600; }
+.bc-selfjudge { margin-top: 10px; display: flex; gap: 8px; }
+.bc-self-btn {
+  padding: 6px 16px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; font-family: inherit; border: 1px solid var(--line); background: #fff;
+}
+.bc-self-yes:hover { border-color: #2f7d50; color: #2f7d50; }
+.bc-self-no:hover { border-color: #c0392b; color: #c0392b; }
+.bc-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* 里程碑 */
+.bc-milestones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.bc-ms {
+  padding: 12px 14px; background: #fafbfe; border: 1px solid #edf0f7;
+  border-radius: 8px; font-size: 13px; line-height: 1.6;
+}
+.bc-ms b { display: block; color: var(--primary-dark); margin-bottom: 4px; }
+
+/* 响应式 */
+@media (max-width: 860px) {
+  .bc-layout { grid-template-columns: 1fr; }
+  .bc-side { position: static; }
+  .bc-daylist { flex-direction: row; flex-wrap: wrap; }
+  .bc-day-btn { width: auto; flex: 1 1 200px; }
+  .bc-milestones { grid-template-columns: 1fr; }
+}
