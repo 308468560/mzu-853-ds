@@ -911,6 +911,7 @@
   const SKILLS = window.SKILLS || {};
   const MOCK = window.MOCK || {};
   const SOURCE = window.SOURCE || [];
+  const ALGO = window.ALGO || { templates: [] };
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -2215,6 +2216,96 @@
     return frag;
   }
 
+  /* =========================================================
+   * VIEW: algo（算法母题：母题模板 + 变体拆解 + 押题）
+   * ========================================================= */
+  function renderAlgo(arg) {
+    const frag = document.createDocumentFragment();
+    const stat = ALGO.stat || {};
+    const head = el("div", "card algo-head");
+    head.innerHTML = `<h2>${esc(ALGO.title)}</h2><p>${esc(ALGO.subtitle)}</p>
+      <div class="algo-stats">
+        <span class="algo-stat">${esc(stat.years)} · ${esc(stat.total)} 道算法设计题</span>
+        <span class="algo-stat">归纳 ${esc(stat.templates)} 个母题模板</span>
+        <span class="algo-stat">覆盖 ${esc((stat.chapters || []).join(" / "))}</span>
+      </div>`;
+    frag.appendChild(head);
+
+    const tpls = ALGO.templates || [];
+    if (!tpls.length) {
+      frag.appendChild(el("div", "card", "暂无算法母题数据。"));
+      return frag;
+    }
+
+    tpls.forEach((tpl, idx) => {
+      const card = el("div", "card algo-tpl");
+      const hd = el("div", "algo-tpl-hd");
+      hd.innerHTML = `<span class="algo-idx">${idx + 1}</span>
+        <span class="algo-name">${esc(tpl.name)}</span>
+        <span class="algo-ch">${esc(tpl.chapter)}</span>
+        <span class="algo-freq">${esc(tpl.freq)}</span>`;
+      card.appendChild(hd);
+
+      /* 母题核心思路 */
+      card.appendChild(el("div", "algo-core", `<b>母题核心</b>${esc(tpl.core)}`));
+
+      /* 母代码 */
+      const mBtn = el("button", "algo-toggle", "母代码模板 ▾");
+      const mBox = el("div", "algo-body");
+      mBox.appendChild(el("pre", "algo-code", tpl.mother));
+      mBtn.addEventListener("click", () => {
+        const open = mBox.style.display === "none";
+        mBox.style.display = open ? "" : "none";
+        mBtn.textContent = open ? "收起母代码 ▴" : "母代码模板 ▾";
+      });
+      mBox.style.display = "none";
+      card.appendChild(mBtn);
+      card.appendChild(mBox);
+
+      /* 真题变体拆解 */
+      if (tpl.variants && tpl.variants.length) {
+        card.appendChild(el("div", "algo-sec-h", `真题变体 · 怎么从母题变出来的（${tpl.variants.length} 道）`));
+        const vList = el("div", "algo-vlist");
+        tpl.variants.forEach(v => {
+          const vi = el("div", "algo-v");
+          vi.appendChild(el("div", "algo-v-hd",
+            `<span class="algo-v-year">${esc(String(v.year))}</span><span class="algo-v-qid">${esc(v.qid)}</span><span class="algo-v-stem">${esc(v.stem)}</span>`));
+          vi.appendChild(el("div", "algo-v-how", `<b>怎么变：</b>${v.how}`));
+          if (v.code) {
+            const vb = el("button", "algo-toggle algo-v-btn", "看变体代码 ▾");
+            const vc = el("div", "algo-v-code");
+            vc.appendChild(el("pre", "algo-code", v.code));
+            vb.addEventListener("click", () => {
+              const open = vc.style.display === "none";
+              vc.style.display = open ? "" : "none";
+              vb.textContent = open ? "收起代码 ▴" : "看变体代码 ▾";
+            });
+            vc.style.display = "none";
+            vi.appendChild(vb);
+            vi.appendChild(vc);
+          }
+          vList.appendChild(vi);
+        });
+        card.appendChild(vList);
+      }
+
+      /* 押题：其他考法 */
+      if (tpl.predict && tpl.predict.length) {
+        card.appendChild(el("div", "algo-sec-h", "押题 · 同类其他考法"));
+        const pList = el("div", "algo-plist");
+        tpl.predict.forEach(p => {
+          pList.appendChild(el("div", "algo-p",
+            `<div class="algo-p-t">${esc(p.t)}</div><div class="algo-p-how">${esc(p.how)}</div>`));
+        });
+        card.appendChild(pList);
+      }
+
+      frag.appendChild(card);
+    });
+
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -2232,6 +2323,7 @@
     predict: renderPredict,
     cheat: renderCheat,
     backtest: renderBacktest,
+    algo: renderAlgo,
   };
 
   function showView(name, arg) {
