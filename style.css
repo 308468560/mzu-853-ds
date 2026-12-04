@@ -822,6 +822,33 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
   font-size: 13.5px; line-height: 1.7; color: var(--text);
 }
 .algo-core b { color: var(--primary-dark); margin-right: 8px; }
+
+/* 力扣对照 */
+.algo-lc {
+  margin: 10px 0; padding: 12px 14px;
+  background: linear-gradient(135deg, #fff8ec, #fffdf7);
+  border: 1px solid #f0e2c0; border-radius: 8px;
+}
+.algo-lc-hd {
+  font-size: 12px; font-weight: 700; color: #8a5a12;
+  letter-spacing: 1px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.algo-lc-hd::before { content: "⚡"; }
+.algo-lc-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.algo-lc-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; background: #fff; border: 1px solid #f0e2c0;
+  border-radius: 6px; text-decoration: none; transition: all .15s;
+}
+.algo-lc-tag:hover { border-color: #d9a63a; box-shadow: 0 2px 6px rgba(217,166,58,.15); }
+.algo-lc-n {
+  font-size: 12px; font-weight: 700; color: #fff;
+  background: #e6a23c; padding: 1px 6px; border-radius: 4px;
+}
+.algo-lc-t { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.algo-lc-d { font-size: 11px; color: var(--muted); padding: 1px 6px; border-radius: 999px; background: #f5f5f5; }
+.algo-lc-note { margin-top: 8px; font-size: 12px; color: #7a6a45; line-height: 1.6; }
 .algo-toggle {
   display: inline-block; margin: 6px 0; padding: 6px 14px;
   border: 1px solid var(--line); background: #fff; border-radius: 6px;

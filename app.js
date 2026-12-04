@@ -2219,6 +2219,25 @@
   /* =========================================================
    * VIEW: algo（算法母题：母题模板 + 变体拆解 + 押题）
    * ========================================================= */
+  /* 力扣题号 → 英文 slug 映射（用于构造题面链接） */
+  const LC_SLUG = {
+    "21": "merge-two-sorted-lists", "88": "merge-sorted-array",
+    "83": "remove-duplicates-from-sorted-list", "104": "maximum-depth-of-binary-tree",
+    "111": "minimum-depth-of-binary-tree", "222": "count-complete-tree-nodes",
+    "98": "validate-binary-search-tree", "230": "kth-smallest-element-in-a-bst",
+    "938": "range-sum-of-bst", "876": "middle-of-the-linked-list",
+    "1290": "convert-binary-number-in-a-linked-list-to-integer",
+    "27": "remove-element", "26": "remove-duplicates-from-sorted-array",
+    "41": "first-missing-positive", "743": "network-delay-time",
+    "1971": "find-if-path-exists-in-graph", "200": "number-of-islands",
+    "215": "kth-largest-element-in-an-array", "347": "top-k-frequent-elements",
+    "704": "binary-search", "35": "search-insert-position",
+    "234": "palindrome-linked-list", "20": "valid-parentheses",
+    "226": "invert-binary-tree", "101": "symmetric-tree",
+    "148": "sort-list", "147": "insertion-sort-list",
+    "442": "find-all-duplicates-in-an-array", "448": "find-all-numbers-disappeared-in-an-array"
+  };
+
   function renderAlgo(arg) {
     const frag = document.createDocumentFragment();
     const stat = ALGO.stat || {};
@@ -2248,6 +2267,24 @@
 
       /* 母题核心思路 */
       card.appendChild(el("div", "algo-core", `<b>母题核心</b>${esc(tpl.core)}`));
+
+      /* 力扣对照 */
+      if (tpl.lc && tpl.lc.items && tpl.lc.items.length) {
+        const lcBox = el("div", "algo-lc");
+        const lcTags = tpl.lc.items.map(it => {
+          const slug = LC_SLUG[it.n] || "";
+          const href = slug
+            ? `https://leetcode.cn/problems/${slug}/`
+            : `https://leetcode.cn/problemset/all/?search=${encodeURIComponent(it.n)}`;
+          return `<a class="algo-lc-tag" href="${href}" target="_blank" rel="noopener" title="在力扣查看「${esc(it.t)}」">
+            <span class="algo-lc-n">LC ${esc(it.n)}</span><span class="algo-lc-t">${esc(it.t)}</span><span class="algo-lc-d">${esc(it.d)}</span>
+          </a>`;
+        }).join("");
+        lcBox.innerHTML = `<div class="algo-lc-hd">力扣对照</div>
+          <div class="algo-lc-tags">${lcTags}</div>
+          ${tpl.lc.note ? `<div class="algo-lc-note">${esc(tpl.lc.note)}</div>` : ""}`;
+        card.appendChild(lcBox);
+      }
 
       /* 母代码 */
       const mBtn = el("button", "algo-toggle", "母代码模板 ▾");

@@ -20,6 +20,11 @@ window.ALGO = {
       "freq": "4 题 · 40 分",
       "years": [2018, 2020, 2021, 2021],
       "core": "两个有序表用双指针同步扫描，每次取较小者；结果递增就尾插、递减就头插；要求复用结点就不 malloc、要求去重就相等时只取一个。",
+      "lc": { "items": [
+        { "n": "21", "t": "合并两个有序链表", "d": "简单" },
+        { "n": "88", "t": "合并两个有序数组", "d": "简单" },
+        { "n": "83", "t": "删除排序链表中的重复元素", "d": "简单" }
+      ], "note": "递增尾插→LC21/LC88 原题；去重分支→LC83；「递减头插」是民大特有变体，力扣无直接对应。" },
       "mother": "void Merge(LinkList A, LinkList B, LinkList &C) {\n    LNode *pa = A->next, *pb = B->next;\n    C = A;                       /* 复用 A 的头结点 */\n    LNode *r = C;                /* r 指向结果链表的当前尾 */\n    while (pa && pb) {\n        if (pa->data <= pb->data) { r->next = pa; pa = pa->next; }\n        else                      { r->next = pb; pb = pb->next; }\n        r = r->next;\n    }\n    r->next = pa ? pa : pb;      /* 接剩余段 */\n    B = NULL;                    /* B 已并入，避免二次释放 */\n}",
       "variants": [
         {
@@ -63,6 +68,11 @@ window.ALGO = {
       "freq": "4 题 · 40 分",
       "years": [2018, 2019, 2021, 2023],
       "core": "二叉树的计数类问题几乎都是同一套递归骨架：空树返回基准值，否则「处理根 + 递归左 + 递归右」。换掉判定条件和合并方式，就是一道新题。",
+      "lc": { "items": [
+        { "n": "104", "t": "二叉树的最大深度", "d": "简单" },
+        { "n": "111", "t": "二叉树的最小深度", "d": "简单" },
+        { "n": "222", "t": "完全二叉树的节点个数", "d": "简单" }
+      ], "note": "「递归计数」母题是力扣 Easy 二叉树题的总骨架：求深度/求结点数都是空树返回基准 + 左右递归合并，只是合并方式不同（max / sum）。" },
       "mother": "int Rec(BiTree T) {\n    if (T == NULL) return 0;               /* 空树基准 */\n    /* 根的处理（判叶子 / 判条件） */\n    if (T->lchild == NULL && T->rchild == NULL)\n        return 1;                          /* 叶子贡献 1 */\n    return Rec(T->lchild) + Rec(T->rchild); /* 左右递归合并 */\n}",
       "variants": [
         {
@@ -106,6 +116,11 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2020, 2023],
       "core": "二叉排序树的中序序列严格递增。判定类题 = 中序遍历 + 维护一个「前驱值/前驱结点」，检查当前值是否严格大于前驱。",
+      "lc": { "items": [
+        { "n": "98", "t": "验证二叉搜索树", "d": "中等" },
+        { "n": "230", "t": "二叉搜索树中第K小的元素", "d": "中等" },
+        { "n": "938", "t": "二叉搜索树的范围和", "d": "简单" }
+      ], "note": "BST 判定 → LC98 原题（中序严格递增 or 区间法）；「≤X 求和」→ LC938 思路一致（利用中序递增剪枝）。" },
       "mother": "int prev = INT_MIN;                  /* 中序前驱值 */\nint IsBST(BiTree T) {\n    if (T == NULL) return 1;\n    if (!IsBST(T->lchild)) return 0;\n    if (T->data <= prev) return 0;      /* 必须严格递增 */\n    prev = T->data;\n    return IsBST(T->rchild);\n}",
       "variants": [
         {
@@ -133,6 +148,10 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2019, 2022],
       "core": "单链表「一趟扫描 + 维护变量」的母题：工作指针 p 从头走到尾，用一个累加/极值变量记录结果。换掉变量更新规则就是新题。",
+      "lc": { "items": [
+        { "n": "876", "t": "链表的中间结点", "d": "简单" },
+        { "n": "1290", "t": "二进制链表转整数", "d": "简单" }
+      ], "note": "「一趟遍历求值」是链表基础送分题，力扣多包装成具体场景；求最值/计数/求和骨架相同，力扣无逐字对应，属教材基本功。" },
       "mother": "int Travel(LinkList L) {\n    LNode *p = L->next;                 /* 带头结点：跳过空头 */\n    int res = 0;\n    while (p != NULL) {\n        /* 更新 res：计数 / 求最值 / 求和 */\n        res += 1;                       /* 或比较大小 */\n        p = p->next;\n    }\n    return res;\n}",
       "variants": [
         {
@@ -161,6 +180,11 @@ window.ALGO = {
       "freq": "3 题 · 30 分",
       "years": [2020, 2022],
       "core": "顺序表插入/删除的核心是「移动元素 + 维护 length」。删除用计数前移 O(n)，有序插入从后往前找位 O(n)。",
+      "lc": { "items": [
+        { "n": "27", "t": "移除元素", "d": "简单" },
+        { "n": "26", "t": "删除有序数组中的重复项", "d": "简单" },
+        { "n": "41", "t": "缺失的第一个正数", "d": "困难" }
+      ], "note": "删除值为 e → LC27 原题（双指针前移，完全同思路）；「找未出现负整数」→ LC41 同源（值域映射），只是民大限定负整数 + 返回最大负整数。" },
       "mother": "void DeleteX(SqList &L, ElemType e) {\n    int k = 0;                          /* 保留元素个数 */\n    for (int i = 0; i < L.length; i++)\n        if (L.elem[i] != e)\n            L.elem[k++] = L.elem[i];    /* 前移 */\n    L.length = k;\n}",
       "variants": [
         {
@@ -196,6 +220,11 @@ window.ALGO = {
       "freq": "3 题 · 30 分",
       "years": [2020, 2021],
       "core": "DFS 有递归与非递归两版：递归版「访问 + 递归未访问邻接点」；非递归版用栈模拟。都依赖 visited 数组去重，外层循环保证非连通图全覆盖。",
+      "lc": { "items": [
+        { "n": "743", "t": "网络延迟时间", "d": "中等" },
+        { "n": "1971", "t": "寻找图中是否存在路径", "d": "简单" },
+        { "n": "200", "t": "岛屿数量", "d": "中等" }
+      ], "note": "DFS 遍历 → LC1971/LC200 思路（连通性、连通分量）；「单源最短路」→ LC743 的 Dijkstra（民大 2018 考的是教材版 Dijkstra，比力扣更偏手写底层）。" },
       "mother": "void DFS(ALGraph G, int v, int visited[]) {\n    visited[v] = 1; visit(G, v);\n    for (ArcNode *p = G.vertices[v].firstarc; p; p = p->nextarc)\n        if (!visited[p->adjvex]) DFS(G, p->adjvex, visited);\n}\nvoid DFSTraverse(ALGraph G) {\n    int visited[MAXV] = {0};\n    for (int v = 0; v < G.vexnum; v++)\n        if (!visited[v]) DFS(G, v, visited);\n}",
       "variants": [
         {
@@ -231,6 +260,10 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2020, 2023],
       "core": "第 K 大 = 升序第 n-K 个。用快速排序的划分：每趟枢轴就位，判断目标在哪一侧，只递归那一侧，平均 O(n)。",
+      "lc": { "items": [
+        { "n": "215", "t": "数组中的第K个最大元素", "d": "中等" },
+        { "n": "347", "t": "前 K 个高频元素", "d": "中等" }
+      ], "note": "LC215 与民大 2020/2023「找第K大」完全同题，快速选择就是标准 O(n) 解；LC347 是其「前K个」推广（可用堆）。" },
       "mother": "int KthLargest(int a[], int n, int k) {\n    int low = 0, high = n-1, target = n - k;\n    while (low <= high) {\n        int i = low, j = high, pivot = a[low];\n        while (i < j) {\n            while (i < j && a[j] >= pivot) j--; a[i] = a[j];\n            while (i < j && a[i] <= pivot) i++; a[j] = a[i];\n        }\n        a[i] = pivot;\n        if (i == target) return a[i];\n        else if (i < target) low = i + 1;\n        else high = i - 1;\n    }\n    return -1;\n}",
       "variants": [
         {
@@ -258,6 +291,10 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2019],
       "core": "折半查找：每趟比较 mid，相等返回，比 key 大查左半、小查右半，区间为空返回失败。要求顺序存储 + 有序。",
+      "lc": { "items": [
+        { "n": "704", "t": "二分查找", "d": "简单" },
+        { "n": "35", "t": "搜索插入位置", "d": "简单" }
+      ], "note": "LC704 是折半查找的最简原题（对应民大 2019 递归版）；LC35 是「找插入位置」的推广。民大重点考递归写法，力扣默认迭代写法。" },
       "mother": "int BinSrch(int r[], int k, int low, int high) {\n    if (low > high) return 0;           /* 失败 */\n    int mid = (low + high) / 2;\n    if (r[mid] == k) return mid;\n    else if (r[mid] > k) return BinSrch(r, k, low, mid-1);\n    else                 return BinSrch(r, k, mid+1, high);\n}",
       "variants": [
         {
@@ -285,6 +322,10 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2019],
       "core": "栈的经典应用：利用「后进先出」把前半段压栈，再与后半段顺序比对，即判断是否回文/对称。",
+      "lc": { "items": [
+        { "n": "234", "t": "回文链表", "d": "简单" },
+        { "n": "20", "t": "有效的括号", "d": "简单" }
+      ], "note": "回文判定 → LC234 同思路（力扣用快慢指针+反转，真题用字符串+栈更贴近教材）；「括号匹配」→ LC20 是栈的最高频原题。" },
       "mother": "int IsHuiwen(char *t) {\n    SeqStack s; InitStack(&s);\n    int len = strlen(t), i;\n    for (i = 0; i < len/2; i++) Push(&s, t[i]);   /* 前一半入栈 */\n    if (len % 2) i++;                             /* 奇数跳过中间 */\n    while (!StackEmpty(&s)) {\n        char ch; Pop(&s, &ch);\n        if (ch != t[i]) return 0;\n        i++;\n    }\n    return 1;\n}",
       "variants": [
         {
@@ -312,6 +353,10 @@ window.ALGO = {
       "freq": "1 题 · 10 分",
       "years": [2022],
       "core": "「递归变换」母题：先递归处理子树，再在根上做一次操作（交换指针/修改值）。与「递归计数」的区别在于它不返回值、直接修改结构。",
+      "lc": { "items": [
+        { "n": "226", "t": "翻转二叉树", "d": "简单" },
+        { "n": "101", "t": "对称二叉树", "d": "简单" }
+      ], "note": "交换左右子女 → LC226 完全原题（民大 2022 就是这道）；「判断是否镜像」→ LC101 是其判定版。" },
       "mother": "void Reflect(BiTree T) {\n    if (T == NULL) return;\n    Reflect(T->lchild);\n    Reflect(T->rchild);\n    BiTree p = T->lchild;               /* 交换根的左右子女 */\n    T->lchild = T->rchild;\n    T->rchild = p;\n}",
       "variants": [
         {
@@ -333,6 +378,10 @@ window.ALGO = {
       "freq": "1 题 · 10 分",
       "years": [2022],
       "core": "把顺序表排序搬到链表：每趟在未排序部分找最小结点，与当前结点交换。链表交换指针麻烦，通常交换数据域。",
+      "lc": { "items": [
+        { "n": "148", "t": "排序链表", "d": "中等" },
+        { "n": "147", "t": "对链表进行插入排序", "d": "中等" }
+      ], "note": "力扣 LC148 用归并排序、LC147 用插入排序；民大 2022 考的是「简单选择排序」，力扣无直接对应，但同为链表排序，可对照练习手写遍历交换。" },
       "mother": "void LinkSelectSort(LinkList head) {\n    LNode *p = head->next;\n    while (p) {\n        LNode *q = p->next, *r = p;     /* r 指向最小结点 */\n        while (q) {\n            if (q->data < r->data) r = q;\n            q = q->next;\n        }\n        if (r != p) { ElemType t = r->data; r->data = p->data; p->data = t; }\n        p = p->next;\n    }\n}",
       "variants": [
         {
@@ -354,6 +403,11 @@ window.ALGO = {
       "freq": "2 题 · 20 分",
       "years": [2023, 2023],
       "core": "题目给「值 ≤ n」等值域限制时，用计数/标记数组把时间从 O(n²) 降到 O(n)，空间 O(值域)。这是近年最偏爱的新题型。",
+      "lc": { "items": [
+        { "n": "41", "t": "缺失的第一个正数", "d": "困难" },
+        { "n": "442", "t": "数组中重复的数据", "d": "中等" },
+        { "n": "448", "t": "找到所有数组中消失的数字", "d": "简单" }
+      ], "note": "值域映射/原地哈希是力扣「数组值域题」的核心套路：LC41/442/448 都靠「把值归位到下标」实现 O(n)；民大 2023 两道都属此类。" },
       "mother": "int cnt[n+1] = {0};\nfor (p = L->next; p; p = p->next) cnt[p->data]++;  /* 第一遍计数 */\n/* 第二遍按计数决定保留/删除/查询 */",
       "variants": [
         {
