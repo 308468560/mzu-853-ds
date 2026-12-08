@@ -912,6 +912,7 @@
   const MOCK = window.MOCK || {};
   const SOURCE = window.SOURCE || [];
   const ALGO = window.ALGO || { templates: [] };
+  const DATI = window.DATI || { jieda: [], sheji: [], checklist: [] };
   const QMAP = {};
   BANK.questions.forEach(q => { QMAP[q.id] = q; });
   const NAVQ = {}; // chId -> { si: [question] }
@@ -2344,6 +2345,156 @@
   }
 
   /* =========================================================
+   * VIEW: dati（大题专项：解答题 + 算法设计题 + 考点清单）
+   * ========================================================= */
+  function skillBadges(skills) {
+    return (skills || []).map(s => `<span class="dati-skill">${esc(s)}</span>`).join("");
+  }
+
+  function kpList(title, items) {
+    const box = el("div", "dati-kp");
+    box.appendChild(el("div", "dati-kp-label", title));
+    const ul = el("ul", "dati-list");
+    items.forEach(i => ul.appendChild(el("li", null, esc(i))));
+    box.appendChild(ul);
+    return box;
+  }
+
+  function renderChecklist() {
+    const frag = document.createDocumentFragment();
+    DATI.checklist.forEach(c => {
+      const card = el("div", "card dati-check");
+      card.appendChild(el("div", "dati-check-hd",
+        `<span class="dati-skill-label">${esc(c.skill)}</span><span class="dati-check-desc">${esc(c.desc)}</span>`));
+      c.items.forEach((it, i) => {
+        const item = el("div", "dati-check-item");
+        const head = el("button", "dati-check-title",
+          `<span class="dati-check-n">${i + 1}</span><span>${esc(it.name)}</span><span class="dati-check-years">${esc(it.years)}</span><span class="arrow">▶</span>`);
+        const body = el("div", "dati-check-body");
+        it.qids.forEach(qid => {
+          const q = QMAP[qid];
+          if (q) body.appendChild(questionCard(q));
+        });
+        head.addEventListener("click", () => {
+          head.classList.toggle("open");
+          body.classList.toggle("open");
+        });
+        item.appendChild(head);
+        item.appendChild(body);
+        card.appendChild(item);
+      });
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderJieda() {
+    const frag = document.createDocumentFragment();
+    DATI.jieda.forEach((g, idx) => {
+      const card = el("div", "card dati-group");
+      card.appendChild(el("div", "algo-tpl-hd",
+        `<span class="algo-idx">${idx + 1}</span>
+         <span class="algo-name">${esc(g.title)}</span>
+         <span class="algo-ch">${esc(g.chapter)}</span>
+         ${skillBadges(g.skills)}`));
+      card.appendChild(kpList("① 知识点", g.points));
+      card.appendChild(kpList("② 做题套路", g.routine));
+      card.appendChild(el("div", "algo-sec-h", `③ 配套真题（${g.qids.length} 道）`));
+      const qWrap = el("div");
+      g.qids.forEach(qid => {
+        const q = QMAP[qid];
+        if (q) qWrap.appendChild(questionCard(q));
+      });
+      card.appendChild(qWrap);
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderSheji() {
+    const frag = document.createDocumentFragment();
+    DATI.sheji.forEach((g, idx) => {
+      const card = el("div", "card dati-group");
+      card.appendChild(el("div", "algo-tpl-hd",
+        `<span class="algo-idx">${idx + 1}</span>
+         <span class="algo-name">${esc(g.name)}</span>
+         <span class="algo-ch">${esc(g.chapter)}</span>
+         <span class="algo-freq">${esc(g.freq)}</span>`));
+      card.appendChild(kpList("① 知识点", g.points));
+      card.appendChild(kpList("② 做题套路", g.routine));
+
+      const mBtn = el("button", "algo-toggle", "③ 母代码模板 ▾");
+      const mBox = el("div", "algo-body");
+      mBox.appendChild(el("pre", "algo-code", g.mother));
+      mBtn.addEventListener("click", () => {
+        const open = mBox.style.display === "none";
+        mBox.style.display = open ? "" : "none";
+        mBtn.textContent = open ? "收起母代码 ▴" : "③ 母代码模板 ▾";
+      });
+      mBox.style.display = "none";
+      card.appendChild(mBtn);
+      card.appendChild(mBox);
+
+      if (g.variants && g.variants.length) {
+        card.appendChild(el("div", "algo-sec-h", `④ 真题变体（${g.variants.length} 道）`));
+        g.variants.forEach(v => {
+          const vi = el("div", "dati-var");
+          vi.appendChild(el("div", "algo-v-how", `<b>变体拆解：</b>${esc(v.how)}`));
+          const q = QMAP[v.qid];
+          if (q) vi.appendChild(questionCard(q));
+          card.appendChild(vi);
+        });
+      }
+
+      if (g.predict && g.predict.length) {
+        card.appendChild(el("div", "algo-sec-h", "⑤ 押题 · 同类其他考法"));
+        const pList = el("div", "algo-plist");
+        g.predict.forEach(p => {
+          pList.appendChild(el("div", "algo-p",
+            `<div class="algo-p-t">${esc(p.t)}</div><div class="algo-p-how">${esc(p.how)}</div>`));
+        });
+        card.appendChild(pList);
+      }
+
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderDati(arg) {
+    const frag = document.createDocumentFragment();
+    const stat = DATI.stat || {};
+    const head = el("div", "card dati-head");
+    head.innerHTML = `<h2>${esc(DATI.title)}</h2><p>${esc(DATI.subtitle)}</p>
+      <div class="algo-stats">
+        <span class="algo-stat">${esc(stat.years)} · 解答题 ${esc(stat.jieda)} 道</span>
+        <span class="algo-stat">算法设计题 ${esc(stat.sheji)} 道</span>
+        <span class="algo-stat">${esc(stat.checklist)} 类作图/计算技能</span>
+      </div>`;
+    frag.appendChild(head);
+
+    const modes = [
+      { key: "jieda", label: "解答题专项（计算·画图）" },
+      { key: "sheji", label: "算法设计题专项" },
+      { key: "checklist", label: "考点清单（算数/画树/画图/画表）" }
+    ];
+    const mode = modes.some(m => m.key === arg) ? arg : "jieda";
+    const bar = el("div", "dati-modes");
+    modes.forEach(m => {
+      const b = el("span", "chip" + (m.key === mode ? " on" : ""), esc(m.label));
+      b.addEventListener("click", () => { location.hash = "dati/" + m.key; });
+      bar.appendChild(b);
+    });
+    frag.appendChild(bar);
+
+    if (mode === "checklist") frag.appendChild(renderChecklist());
+    else if (mode === "sheji") frag.appendChild(renderSheji());
+    else frag.appendChild(renderJieda());
+
+    return frag;
+  }
+
+  /* =========================================================
    * VIEW: bootcamp（7天满分工作台：一页式学习闭环）
    * ========================================================= */
   const LS_BC = "ds_bootcamp_v1";
@@ -2651,6 +2802,7 @@
     cheat: renderCheat,
     backtest: renderBacktest,
     algo: renderAlgo,
+    dati: renderDati,
     bootcamp: renderBootcamp,
   };
 
