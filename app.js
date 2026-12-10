@@ -1810,23 +1810,35 @@
           <span class="src-rel ${rm.cls}">${esc(rm.txt)}</span>
           <span class="src-note">${esc(t.chapter)} · ${esc(t.topic)}</span>
         </div>`;
-      if (q) item.appendChild(questionCard(q));
 
-      const arrow = el("div", "src-arrow", "↓ 由这些往年真题的知识点解决");
-      item.appendChild(arrow);
+      const split = el("div", "t-split");
 
-      const box = el("div", "src-example");
+      /* 左栏：往届题目（含答案）+ 解题知识点 + 总体技巧 */
+      const left = el("div", "t-col");
+      left.appendChild(el("div", "t-col-h", "往届题目 · 能解本题的知识点"));
       t.refs.forEach(r => {
-        const one = el("div", "qcard src-ex-q");
-        one.innerHTML = `<div class="qmeta">
-            ${badge(r.y + "年", "year")}
-            ${badge("真题 " + r.no, "recall")}
-          </div>
-          <div class="qstem">${esc(r.kp)}</div>`;
-        box.appendChild(one);
+        const wrapEl = el("div", "t-ref");
+        wrapEl.appendChild(el("div", "t-ref-kp",
+          `【${r.y}年真题 ${r.no}】${esc(r.kp)}`));
+        const q0 = QMAP[r.y + "-" + r.no];
+        if (q0) wrapEl.appendChild(questionCard(q0));
+        left.appendChild(wrapEl);
       });
-      if (t.note) box.appendChild(el("div", "src-quote", esc(t.note)));
-      item.appendChild(box);
+      if (t.note) {
+        const tech = el("div", "t-tech");
+        tech.innerHTML = `<div class="t-tech-h">总体技巧 · 如何用上面的题解 2023</div>
+          <div class="t-tech-b">${esc(t.note)}</div>`;
+        left.appendChild(tech);
+      }
+
+      /* 右栏：2023 年真题 */
+      const right = el("div", "t-col");
+      right.appendChild(el("div", "t-col-h t-col-h23", "2023 年真题"));
+      if (q) right.appendChild(questionCard(q));
+
+      split.appendChild(left);
+      split.appendChild(right);
+      item.appendChild(split);
       list.appendChild(item);
     });
     if (!list.childNodes.length) list.appendChild(el("div", "src-none", "该类别暂无题目"));
