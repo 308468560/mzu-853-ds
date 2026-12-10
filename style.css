@@ -229,6 +229,15 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .qopt .l { font-weight: 700; color: var(--primary); }
 .qopt.correct { background: #eef6f0; border-color: #9ecdb2; }
 .qopt.correct .l { color: var(--green); }
+/* 选择题点击作答 */
+.qopt { cursor: pointer; transition: background .15s, border-color .15s; user-select: none; }
+.qopt:hover { border-color: var(--primary); background: #f5f8ff; }
+.qopt.picked { box-shadow: 0 0 0 1px var(--primary) inset; }
+.qopt.wrong { background: #fdf0ef; border-color: #e2a9a4; }
+.qopt.wrong .l { color: #b3382f; }
+.qfeedback { display: none; font-size: 13px; font-weight: 600; margin: 4px 0 10px; }
+.qfeedback.ok { display: block; color: var(--green); }
+.qfeedback.bad { display: block; color: #b3382f; }
 .reveal-btn {
   border: 1px solid var(--primary); background: #fff; color: var(--primary);
   border-radius: 7px; padding: 6px 16px; font-size: 13px; cursor: pointer;
