@@ -229,6 +229,13 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 .qopt .l { font-weight: 700; color: var(--primary); }
 .qopt.correct { background: #eef6f0; border-color: #9ecdb2; }
 .qopt.correct .l { color: var(--green); }
+/* 代码型答案高亮 */
+.answer-box .ab { white-space: pre-wrap; }
+.answer-box pre.code-block { margin: 0 0 10px; max-height: 480px; overflow: auto; font-size: 12.5px; }
+.code-block .tok-k { color: #c792ea; }
+.code-block .tok-s { color: #c3e88d; }
+.code-block .tok-c { color: #7f8c98; font-style: italic; }
+.code-block .tok-n { color: #f78c6c; }
 /* 选择题点击作答 */
 .qopt { cursor: pointer; transition: background .15s, border-color .15s; user-select: none; }
 .qopt:hover { border-color: var(--primary); background: #f5f8ff; }
