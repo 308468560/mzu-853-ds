@@ -79,6 +79,28 @@
     }));
   }
 
+  /* 代码型答案：识别 + 轻量 C 语法高亮（无外部依赖） */
+  function looksCode(s) {
+    return /\n/.test(s) && /\{\s*$|;\s*$|\b(void|int|char|struct|typedef|return|malloc|free)\b/.test(s);
+  }
+  function hlC(src) {
+    let h = esc(src)
+      .replace(/(\/\*[\s\S]*?\*\/)/g, "\x01C$1\x02")           /* 注释占位防误染 */
+      .replace(/(&quot;[\s\S]*?&quot;)/g, "\x01S$1\x02")
+      .replace(/\b(\d+)\b/g, "\x01N$1\x02")
+      .replace(/\b(void|int|char|float|double|long|short|unsigned|signed|struct|typedef|return|if|else|for|while|do|switch|case|break|continue|sizeof|const|static|NULL)\b/g, "\x01K$1\x02");
+    return h
+      .replace(/\x01C/g, '<span class="tok-c">').replace(/\x01S/g, '<span class="tok-s">')
+      .replace(/\x01N/g, '<span class="tok-n">').replace(/\x01K/g, '<span class="tok-k">')
+      .replace(/\x02/g, "</span>");
+  }
+  /* 答案框：代码型答案用 pre 展示（保留缩进换行），否则普通文本 */
+  function answerBody(s) {
+    return looksCode(s)
+      ? `<pre class="code-block">${hlC(String(s))}</pre>`
+      : esc(s == null ? "（暂无答案）" : s);
+  }
+
   function questionCard(q) {
     const card = el("div", "qcard");
     let html = `<div class="qmeta">
@@ -99,7 +121,7 @@
     html += `<div class="qfeedback"></div><button class="reveal-btn">查看答案 / 解析</button>
       <div class="answer-box">
         <div class="al">参考答案</div>
-        <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
+        <div class="ab">${answerBody(q.answer)}</div>
         ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
       </div>`;
     if (q.note) html += `<div class="qnote">${esc(q.note)}</div>`;
@@ -130,7 +152,7 @@
       <button class="reveal-btn">查看解法</button>
       <div class="answer-box">
         <div class="al">解法</div>
-        <div class="ab">${esc(x.solution || "（资料上解法依赖图示，此处省略）")}</div>
+        <div class="ab">${x.solution ? answerBody(x.solution) : "（资料上解法依赖图示，此处省略）"}</div>
       </div>`;
     const btn = card.querySelector(".reveal-btn");
     const box = card.querySelector(".answer-box");
@@ -158,7 +180,7 @@
     html += `<div class="qfeedback"></div><button class="reveal-btn">查看答案 / 解析</button>
       <div class="answer-box">
         <div class="al">参考答案</div>
-        <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
+        <div class="ab">${answerBody(q.answer)}</div>
         ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
       </div>`;
     card.innerHTML = html;
@@ -198,7 +220,7 @@
           break;
         case "code": {
           if (b.title) wrapEl.appendChild(el("div", "code-title", esc(b.title)));
-          wrapEl.appendChild(el("pre", "code-block", esc(b.body)));
+          wrapEl.appendChild(el("pre", "code-block", hlC(b.body)));
           break;
         }
         case "table": {
@@ -1593,7 +1615,7 @@
       <button class="reveal-btn">查看教材解法</button>
       <div class="answer-box">
         <div class="al">教材解法</div>
-        <div class="ab">${esc(x.solution || "（资料上解法依赖图示，此处省略）")}</div>
+        <div class="ab">${x.solution ? answerBody(x.solution) : "（资料上解法依赖图示，此处省略）"}</div>
       </div>
       <button class="lex-mark">${done ? "这道题我会了 ✓（取消）" : "这道题我会了"}</button>`;
     const btn = card.querySelector(".reveal-btn");
