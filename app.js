@@ -53,6 +53,32 @@
   function typeBadgeHtml(t) { return badge(t, typeBadge[t] || ""); }
 
   /* ---------- question card ---------- */
+  /* 选择题点击作答：选中即判分，答对标绿、答错标红并提示正确答案 */
+  function wireChoice(card, q) {
+    if (!q.options || !q.answer || !/^[A-D]$/.test(String(q.answer).trim())) return;
+    const opts = card.querySelectorAll(".qopt");
+    if (!opts.length) return;
+    const ans = String(q.answer).trim();
+    let picked = null;
+    const fb = card.querySelector(".qfeedback");
+    opts.forEach(o => o.addEventListener("click", () => {
+      const k = o.dataset.k;
+      if (picked === k) return;
+      picked = k;
+      const ok = k === ans;
+      opts.forEach(x => x.classList.remove("picked", "correct", "wrong"));
+      o.classList.add("picked", ok ? "correct" : "wrong");
+      if (!ok) {
+        const r = card.querySelector(`.qopt[data-k="${ans}"]`);
+        if (r) r.classList.add("correct");
+      }
+      if (fb) {
+        fb.textContent = ok ? "✔ 回答正确" : `✘ 回答错误，正确答案是 ${ans}`;
+        fb.className = "qfeedback " + (ok ? "ok" : "bad");
+      }
+    }));
+  }
+
   function questionCard(q) {
     const card = el("div", "qcard");
     let html = `<div class="qmeta">
@@ -70,7 +96,7 @@
           `<div class="qopt" data-k="${k}"><span class="l">${esc(k)}.</span><span>${esc(v)}</span></div>`
         ).join("") + `</div>`;
     }
-    html += `<button class="reveal-btn">查看答案 / 解析</button>
+    html += `<div class="qfeedback"></div><button class="reveal-btn">查看答案 / 解析</button>
       <div class="answer-box">
         <div class="al">参考答案</div>
         <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
@@ -79,6 +105,7 @@
     if (q.note) html += `<div class="qnote">${esc(q.note)}</div>`;
 
     card.innerHTML = html;
+    wireChoice(card, q);
     const btn = card.querySelector(".reveal-btn");
     const box = card.querySelector(".answer-box");
     btn.addEventListener("click", () => {
@@ -128,13 +155,14 @@
           `<div class="qopt" data-k="${k}"><span class="l">${esc(k)}.</span><span>${esc(v)}</span></div>`
         ).join("") + `</div>`;
     }
-    html += `<button class="reveal-btn">查看答案 / 解析</button>
+    html += `<div class="qfeedback"></div><button class="reveal-btn">查看答案 / 解析</button>
       <div class="answer-box">
         <div class="al">参考答案</div>
         <div class="ab">${esc(q.answer == null ? "（暂无答案）" : q.answer)}</div>
         ${q.analysis ? `<div class="an"><span class="lab">解析</span>${esc(q.analysis)}</div>` : ""}
       </div>`;
     card.innerHTML = html;
+    wireChoice(card, q);
     const btn = card.querySelector(".reveal-btn");
     const box = card.querySelector(".answer-box");
     btn.addEventListener("click", () => {
