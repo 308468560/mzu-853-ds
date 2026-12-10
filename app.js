@@ -1755,6 +1755,86 @@
   function saveCjState() { try { localStorage.setItem(LS_CJ, JSON.stringify(cjState)); } catch (e) {} }
   const isQDone = (qid) => !!cjState[qid];
 
+  /* ---------- 真题迁移：用前五年真题解决 2023 ---------- */
+  const TRANSFER = window.TRANSFER || [];
+  const T_RULES = window.TRANSFER_RULES || [];
+  const T_META = {
+    "完全": { cls: "rel-full", txt: "完全覆盖" },
+    "相关": { cls: "rel-relate", txt: "高度相关" },
+    "组合": { cls: "rel-combo", txt: "组合新题" },
+    "迁移": { cls: "rel-migrate", txt: "需迁移" }
+  };
+
+  function renderTransfer(arg) {
+    const items = TRANSFER.filter(t => t.qid !== "_conclusion");
+    const stats = {};
+    items.forEach(t => { stats[t.rel] = (stats[t.rel] || 0) + 1; });
+    let relFilter = null;
+    if (arg && T_META[arg]) relFilter = arg;
+
+    const frag = document.createDocumentFragment();
+
+    const solved = (stats["完全"] || 0) + (stats["相关"] || 0) + (stats["组合"] || 0);
+    const head = el("div", "card src-head");
+    head.innerHTML = `
+      <h2>真题迁移 · 用前五年真题解决 2023</h2>
+      <p>逐题比对 2018–2022 年真题与 2023 年真题：每道 2023 年题目下方列出<b>可解决它的往年题目及其知识点</b>。结论：${items.length} 题中有 <b>${solved} 题</b>可直接由往年知识点解决，仅 ${stats["迁移"] || 0} 题需要技巧迁移——先把前五年真题吃透，再做新一年真题。</p>
+      <div class="src-facts">
+        ${Object.keys(T_META).map(k =>
+          `<button class="src-fact ${T_META[k].cls}${relFilter === k ? " on" : ""}" data-rel="${k}">${T_META[k].txt}<b>${stats[k] || 0}</b></button>`).join("")}
+        <button class="src-fact all${relFilter === null ? " on" : ""}" data-rel="">全部<b>${items.length}</b></button>
+      </div>`;
+    frag.appendChild(head);
+    head.querySelectorAll(".src-fact").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const r = btn.dataset.rel || null;
+        location.hash = r ? ("transfer/" + r) : "transfer";
+        showView("transfer", r || undefined);
+      });
+    });
+
+    if (T_RULES.length) {
+      const rc = el("div", "card");
+      rc.innerHTML = "<h2>六条规律</h2>";
+      T_RULES.forEach(r => rc.appendChild(el("p", "t-rule", esc(r))));
+      frag.appendChild(rc);
+    }
+
+    const list = el("div", "src-list");
+    items.forEach(t => {
+      if (relFilter && t.rel !== relFilter) return;
+      const q = QMAP[t.qid];
+      const rm = T_META[t.rel] || { cls: "", txt: t.rel };
+      const item = el("div", "src-item");
+      item.innerHTML = `<div class="src-bar">
+          <span class="src-rel ${rm.cls}">${esc(rm.txt)}</span>
+          <span class="src-note">${esc(t.chapter)} · ${esc(t.topic)}</span>
+        </div>`;
+      if (q) item.appendChild(questionCard(q));
+
+      const arrow = el("div", "src-arrow", "↓ 由这些往年真题的知识点解决");
+      item.appendChild(arrow);
+
+      const box = el("div", "src-example");
+      t.refs.forEach(r => {
+        const one = el("div", "qcard src-ex-q");
+        one.innerHTML = `<div class="qmeta">
+            ${badge(r.y + "年", "year")}
+            ${badge("真题 " + r.no, "recall")}
+          </div>
+          <div class="qstem">${esc(r.kp)}</div>`;
+        box.appendChild(one);
+      });
+      if (t.note) box.appendChild(el("div", "src-quote", esc(t.note)));
+      item.appendChild(box);
+      list.appendChild(item);
+    });
+    if (!list.childNodes.length) list.appendChild(el("div", "src-none", "该类别暂无题目"));
+    frag.appendChild(list);
+
+    return frag;
+  }
+
   const SOURCEMAP = {};
   SOURCE.forEach(it => { SOURCEMAP[it.qid] = it; });
 
@@ -2375,6 +2455,23 @@
           const q = QMAP[qid];
           if (q) body.appendChild(questionCard(q));
         });
+        if (it.gapId) {
+          const gl = el("button", "dati-gap-link", "查看补盲知识点与示例 →");
+          gl.addEventListener("click", ev => {
+            ev.stopPropagation();
+            const gid = it.gapId;
+            location.hash = "dati/gap";
+            setTimeout(() => {
+              const node = document.getElementById("gap-" + gid);
+              if (node) {
+                node.scrollIntoView({ behavior: "smooth", block: "start" });
+                node.classList.add("dati-flash");
+                setTimeout(() => node.classList.remove("dati-flash"), 1800);
+              }
+            }, 120);
+          });
+          body.appendChild(gl);
+        }
         head.addEventListener("click", () => {
           head.classList.toggle("open");
           body.classList.toggle("open");
@@ -2408,6 +2505,17 @@
       card.appendChild(qWrap);
       frag.appendChild(card);
     });
+
+    const comps = BANK.questions.filter(q => !q.other && q.school === "中央民族大学" && q.type === "综合题");
+    if (comps.length) {
+      const card = el("div", "card dati-group");
+      card.appendChild(el("div", "algo-tpl-hd",
+        `<span class="algo-name">近年综合 / 应用题（2024–2026）</span>
+         <span class="algo-freq">${comps.length} 道</span>`));
+      card.appendChild(el("div", "algo-sec-h", "按年份排列；2024 为回忆版，题面不完整处已标注"));
+      comps.sort((a, b) => a.year - b.year).forEach(q => card.appendChild(questionCard(q)));
+      frag.appendChild(card);
+    }
     return frag;
   }
 
@@ -2461,24 +2569,175 @@
     return frag;
   }
 
+  function jumpGap(gid) {
+    location.hash = "dati/gap";
+    setTimeout(() => {
+      const node = document.getElementById("gap-" + gid);
+      if (node) {
+        node.scrollIntoView({ behavior: "smooth", block: "start" });
+        node.classList.add("dati-flash");
+        setTimeout(() => node.classList.remove("dati-flash"), 1800);
+      }
+    }, 120);
+  }
+
+  function renderModules8() {
+    const frag = document.createDocumentFragment();
+    const tip = el("div", "card dati-gap-tip");
+    tip.innerHTML = `<p>按最新 <b>8 模块命题提纲</b>整理：<b>🔥 高频重点</b>　<b>⚠️ 次高频/易错</b>　<b>概念</b> 只考概念不做推演　<b>范围外</b> 不要求手算。点击「展开真题」直接做题；点击「知识点 + 示例」跳到对应补盲专题。</p>`;
+    frag.appendChild(tip);
+
+    DATI.modules8.forEach((m, mi) => {
+      const card = el("div", "card dati-group m8-card");
+      card.appendChild(el("div", "algo-tpl-hd",
+        `<span class="algo-idx">${mi + 1}</span>
+         <span class="algo-name">${esc(m.name)}</span>
+         <span class="algo-ch">${esc(m.sub)}</span>`));
+
+      m.items.forEach(it => {
+        const row = el("div", "m8-item lv-" + it.lv);
+        const iconMap = { hot: "🔥", warn: "⚠️", normal: "•", concept: "概念", off: "范围外" };
+        const qids = it.qids || [];
+        const gids = it.gapIds || [];
+
+        const top = el("div", "m8-top");
+        top.innerHTML = `<span class="m8-badge ${esc(it.lv)}">${iconMap[it.lv] || "•"}</span>
+          <div class="m8-main">
+            <div class="m8-t">${esc(it.t)}</div>
+            <div class="m8-ask">${esc(it.ask)}</div>
+          </div>`;
+        row.appendChild(top);
+
+        if (qids.length || gids.length) {
+          const tools = el("div", "m8-tools");
+          if (qids.length) {
+            const qbtn = el("button", "m8-btn", `展开真题 ${qids.length} 道 ▾`);
+            const body = el("div", "m8-qbody");
+            qbtn.addEventListener("click", () => {
+              const open = body.classList.toggle("open");
+              qbtn.textContent = open ? "收起真题 ▴" : `展开真题 ${qids.length} 道 ▾`;
+              if (open && !body.dataset.loaded) {
+                qids.forEach(qid => {
+                  const q = QMAP[qid];
+                  if (q) body.appendChild(questionCard(q));
+                });
+                body.dataset.loaded = "1";
+              }
+            });
+            tools.appendChild(qbtn);
+            row.appendChild(tools);
+            row.appendChild(body);
+          }
+          gids.forEach(gid => {
+            const g = DATI.gap.find(x => x.id === gid);
+            if (!g) return;
+            const shortName = g.name.split("（")[0].slice(0, 18);
+            const gbtn = el("button", "m8-btn ghost", `知识点：${esc(shortName)} →`);
+            gbtn.title = g.name;
+            gbtn.addEventListener("click", () => jumpGap(gid));
+            tools.appendChild(gbtn);
+          });
+          if (tools.parentNode !== row) row.appendChild(tools);
+        }
+        card.appendChild(row);
+      });
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderCoverage() {
+    const frag = document.createDocumentFragment();
+    let total = 0, hit = 0;
+    DATI.coverage.forEach(c => c.rows.forEach(r => {
+      total++;
+      if (r[1].indexOf("真题") >= 0 || r[1] === "已覆盖") hit++;
+    }));
+
+    const tip = el("div", "card dati-gap-tip");
+    tip.innerHTML = `<p>以考纲九章为骨架逐项核对：共 <b>${total}</b> 个大题考点，其中 <b>${hit}</b> 个已有真题或知识点覆盖，其余已在「补盲押题」中补齐。说明：这里的“覆盖”指本模块提供了对应知识点与示例，不代表民大一定考过。</p>`;
+    frag.appendChild(tip);
+
+    DATI.coverage.forEach(c => {
+      const card = el("div", "card dati-cover");
+      card.appendChild(el("h3", "dati-cover-ch", esc(c.ch)));
+      const table = document.createElement("table");
+      table.className = "dati-table";
+      table.innerHTML = `<thead><tr><th>考点 / 题型</th><th>覆盖状态</th><th>对应真题或补盲专题</th></tr></thead>`;
+      const tbody = document.createElement("tbody");
+      c.rows.forEach(r => {
+        const tr = document.createElement("tr");
+        const cls = r[1].indexOf("真题") >= 0 ? "ok" : (r[1] === "已覆盖" ? "ok" : "gap");
+        tr.innerHTML = `<td>${esc(r[0])}</td><td><span class="dati-status ${cls}">${esc(r[1])}</span></td><td>${esc(r[2])}</td>`;
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      card.appendChild(table);
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderGap() {
+    const frag = document.createDocumentFragment();
+    const tip = el("div", "card dati-gap-tip");
+    tip.innerHTML = `<p>这里按最新命题提纲和同类院校考法，给出各题型的<b>核心知识点 + 一道完整示例</b>：既包括民大尚未考过的补盲点，也包括已考题型的变形。先看知识点，再盖住答案独立做一遍。</p>`;
+    frag.appendChild(tip);
+
+    DATI.gap.forEach((g, idx) => {
+      const card = el("div", "card dati-group");
+      card.id = "gap-" + g.id;
+      card.appendChild(el("div", "algo-tpl-hd",
+        `<span class="algo-idx">${idx + 1}</span>
+         <span class="algo-name">${esc(g.name)}</span>
+         <span class="algo-ch">${esc(g.chapter)}</span>
+         ${skillBadges(g.skills)}`));
+      if (g.status) card.appendChild(el("div", "dati-gap-status", `<b>考情：</b>${esc(g.status)}`));
+      card.appendChild(kpList("① 知识点", g.points));
+      if (g.sample) {
+        card.appendChild(el("div", "algo-sec-h", "② 示例（押题）"));
+        const sc = el("div", "qcard");
+        sc.innerHTML = `<div class="qstem">${esc(g.sample.stem)}</div>
+          <button class="reveal-btn">查看参考答案</button>
+          <div class="answer-box">
+            <div class="al">参考答案</div>
+            <div class="ab">${esc(g.sample.answer)}</div>
+          </div>`;
+        const btn = sc.querySelector(".reveal-btn");
+        const box = sc.querySelector(".answer-box");
+        btn.addEventListener("click", () => {
+          const open = box.classList.toggle("open");
+          btn.textContent = open ? "收起参考答案" : "查看参考答案";
+        });
+        card.appendChild(sc);
+      }
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
   function renderDati(arg) {
     const frag = document.createDocumentFragment();
     const stat = DATI.stat || {};
     const head = el("div", "card dati-head");
     head.innerHTML = `<h2>${esc(DATI.title)}</h2><p>${esc(DATI.subtitle)}</p>
       <div class="algo-stats">
-        <span class="algo-stat">${esc(stat.years)} · 解答题 ${esc(stat.jieda)} 道</span>
+        <span class="algo-stat">${esc(stat.years)} · 解答题 ${esc(stat.jieda)} 道 + 综合/应用 ${esc(stat.zonghe)} 道</span>
         <span class="algo-stat">算法设计题 ${esc(stat.sheji)} 道</span>
         <span class="algo-stat">${esc(stat.checklist)} 类作图/计算技能</span>
+        <span class="algo-stat">知识点 + 示例 ${DATI.gap.length} 个专题</span>
       </div>`;
     frag.appendChild(head);
 
     const modes = [
+      { key: "modules8", label: "8 模块题型（最新提纲）" },
       { key: "jieda", label: "解答题专项（计算·画图）" },
       { key: "sheji", label: "算法设计题专项" },
-      { key: "checklist", label: "考点清单（算数/画树/画图/画表）" }
+      { key: "checklist", label: "考点清单（算数/画树/画图/画表）" },
+      { key: "gap", label: "补盲押题（考纲内未考）" },
+      { key: "coverage", label: "全覆盖审计表" }
     ];
-    const mode = modes.some(m => m.key === arg) ? arg : "jieda";
+    const mode = modes.some(m => m.key === arg) ? arg : "modules8";
     const bar = el("div", "dati-modes");
     modes.forEach(m => {
       const b = el("span", "chip" + (m.key === mode ? " on" : ""), esc(m.label));
@@ -2487,8 +2746,11 @@
     });
     frag.appendChild(bar);
 
-    if (mode === "checklist") frag.appendChild(renderChecklist());
+    if (mode === "modules8") frag.appendChild(renderModules8());
+    else if (mode === "checklist") frag.appendChild(renderChecklist());
     else if (mode === "sheji") frag.appendChild(renderSheji());
+    else if (mode === "gap") frag.appendChild(renderGap());
+    else if (mode === "coverage") frag.appendChild(renderCoverage());
     else frag.appendChild(renderJieda());
 
     return frag;
@@ -2796,6 +3058,7 @@
     examples: renderExamples,
     analysis: renderAnalysis,
     source: renderSource,
+    transfer: renderTransfer,
     plan: renderPlan,
     hot: renderHot,
     predict: renderPredict,
