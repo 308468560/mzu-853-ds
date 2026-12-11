@@ -1897,6 +1897,64 @@
     return frag;
   }
 
+  /* ---------- 必背模板：结构体与基础操作 ---------- */
+  const TPL = window.TPL || [];
+
+  function tplCodeBlock(title, code) {
+    const wrapEl = el("div", "bk");
+    if (title) wrapEl.appendChild(el("div", "code-title", esc(title)));
+    wrapEl.appendChild(el("pre", "code-block", hlC(code)));
+    return wrapEl;
+  }
+
+  function renderTemplates() {
+    const frag = document.createDocumentFragment();
+    const head = el("div", "card src-head");
+    head.innerHTML = `<h2>必背模板 · 结构体与基础操作</h2>
+      <p>算法设计题的得分公式 = <b>默写结构定义 + 基础操作封装 + 主算法逻辑</b>。下面按章整理必须能默写的抽象数据结构、常用操作封装和真题考频（依据民大 2018–2023 真题逐题统计）。考场上先默写模板，再填主算法，与网站答案「基础操作封装 + 主算法」的两段式完全对应。</p>`;
+    frag.appendChild(head);
+
+    const fc = el("div", "card");
+    fc.appendChild(el("h2", null, "真题考频总览（2018–2023）"));
+    fc.appendChild(el("table", "data",
+      `<thead><tr><th>章节</th><th>优先级</th><th>选择</th><th>解答</th><th>算法</th><th>算法/主观题出现年份</th></tr></thead>
+       <tbody>` + TPL.map(t =>
+        `<tr><td>${esc(t.ch)}</td><td>${"★".repeat(t.level)}</td><td>${t.freq.sel}</td><td>${t.freq.solve}</td><td>${t.freq.algo}</td><td>${esc(t.freq.algoYears)}</td></tr>`).join("") +
+      `</tbody>`));
+    TPL.filter(t => t.level >= 4).forEach(t =>
+      fc.appendChild(el("p", "t-rule", `${esc(t.ch)}：${esc(t.freq.desc)}`)));
+    frag.appendChild(fc);
+
+    TPL.forEach(t => {
+      const card = el("div", "card");
+      card.appendChild(el("h2", null, `${esc(t.ch)}　${"★".repeat(t.level)}`));
+      card.appendChild(el("p", "t-rule", esc(t.freq.desc)));
+
+      if (t.structs.length) {
+        const f1 = document.createDocumentFragment();
+        t.structs.forEach(s => f1.appendChild(tplCodeBlock(s.name, s.code)));
+        const s1 = toggleSection("必背结构定义（先默写）", f1, t.level >= 4);
+        card.appendChild(s1.btn); card.appendChild(s1.body);
+      }
+      if (t.ops.length) {
+        const f2 = document.createDocumentFragment();
+        t.ops.forEach(o => f2.appendChild(tplCodeBlock(o.name, o.code)));
+        const s2 = toggleSection("常用基础操作封装（可直接引用）", f2, true);
+        card.appendChild(s2.btn); card.appendChild(s2.body);
+      }
+      if (t.tips.length) {
+        const f3 = document.createDocumentFragment();
+        const ul = el("ul", "tpl-tips");
+        t.tips.forEach(x => ul.appendChild(el("li", null, esc(x))));
+        f3.appendChild(ul);
+        const s3 = toggleSection("默写要点与真题提示", f3, false);
+        card.appendChild(s3.btn); card.appendChild(s3.body);
+      }
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
   const SOURCEMAP = {};
   SOURCE.forEach(it => { SOURCEMAP[it.qid] = it; });
 
@@ -3121,6 +3179,7 @@
     analysis: renderAnalysis,
     source: renderSource,
     transfer: renderTransfer,
+    templates: renderTemplates,
     plan: renderPlan,
     hot: renderHot,
     predict: renderPredict,
