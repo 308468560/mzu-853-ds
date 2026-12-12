@@ -964,6 +964,8 @@ table.data tr:nth-child(even) td { background: #fafbfe; }
 /* 必背模板 */
 .tpl-tips { padding-left: 20px; font-size: 13.5px; color: var(--muted); line-height: 1.85; margin: 6px 0 10px; }
 .tpl-tips li { margin-bottom: 4px; }
+.freq-hit { color: #1a7f37; font-weight: 600; white-space: nowrap; }
+.freq-zero { color: #b0b7c3; white-space: nowrap; }
 @media (max-width: 900px) { .t-split { grid-template-columns: 1fr; } }
 .src-note { font-size: 12.5px; color: var(--muted); }
 .src-item .qcard { margin-bottom: 8px; }
