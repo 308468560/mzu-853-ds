@@ -3166,6 +3166,92 @@
     return frag;
   }
 
+  /* ---------- 考纲变化与押题 ---------- */
+  const TREND = window.TREND || {};
+
+  function renderTrend() {
+    const frag = document.createDocumentFragment();
+
+    const head = el("div", "card src-head");
+    head.innerHTML = `<h2>${esc(TREND.title)}</h2>
+      <p>${esc(TREND.subtitle)}</p>
+      <div class="qmeta">${badge("解答题 " + TREND.stat.jieda + " 道", "year")}${badge(TREND.stat.years, "answer")}${badge("清单 " + TREND.stat.checklist + " 章", "mock-badge")}</div>`;
+    frag.appendChild(head);
+
+    /* 一、解答题考点清单 */
+    frag.appendChild(el("h2", null, "一、每章解答题考点清单（考过标次数 · 未考标 0）"));
+    (TREND.checklist || []).forEach(c => {
+      const card = el("div", "card");
+      card.appendChild(el("div", "kch", `${esc(c.ch)}　<small>解答题累计 ${c.total} 道</small>`));
+      let rows = "";
+      c.items.forEach(it => {
+        const zero = it.n === "0";
+        rows += `<tr><td class="kname">${esc(it.k)}</td>` +
+          `<td class="${zero ? "freq-zero" : "freq-hit"}">${zero ? "0" : esc(it.n)}</td></tr>`;
+      });
+      card.appendChild(el("div", "heat-wrap",
+        `<table class="data"><thead><tr><th>可出解答题的考点</th><th style="width:190px">考频（年份）</th></tr></thead><tbody>${rows}</tbody></table>`));
+      frag.appendChild(card);
+    });
+
+    /* 二、押题 */
+    frag.appendChild(el("h2", null, "二、押题（2018–2023 规律）"));
+    const pcard = el("div", "card");
+    const pdefs = TREND.predict || {};
+    ["must", "high", "low"].forEach(key => {
+      const g = pdefs[key];
+      if (!g) return;
+      pcard.appendChild(el("div", "kch", esc(g.title)));
+      const ul = el("ul", "tpl-tips");
+      g.items.forEach(it => ul.appendChild(el("li", null, `<b>${esc(it.k)}</b> — ${esc(it.d)}`)));
+      pcard.appendChild(ul);
+    });
+    frag.appendChild(pcard);
+
+    /* 三、24–26 考纲变化 */
+    frag.appendChild(el("h2", null, "三、2024–2026 考纲变化分析"));
+    const r = TREND.reform || {};
+
+    const tc = el("div", "card");
+    tc.appendChild(el("div", "kch", "① 题型演变"));
+    tc.appendChild(el("div", "heat-wrap",
+      `<table class="data"><thead><tr><th>阶段</th><th>题型结构</th><th>特点</th></tr></thead><tbody>` +
+      (r.types || []).map(t => `<tr><td><b>${esc(t.s)}</b></td><td>${esc(t.f)}</td><td>${esc(t.n)}</td></tr>`).join("") +
+      `</tbody></table>`));
+    tc.appendChild(el("div", "insight", "<b>核心变化：</b>从「会算、会写」转向「会选、会讲」。"));
+    frag.appendChild(tc);
+
+    const cc = el("div", "card");
+    cc.appendChild(el("div", "kch", "② 考点延续（没换汤，只换药）"));
+    cc.appendChild(el("div", "heat-wrap",
+      `<table class="data"><thead><tr><th>24–26 真题</th><th>对应 18–23 考点</th><th>判定</th></tr></thead><tbody>` +
+      (r.continuity || []).map(t => `<tr><td>${esc(t.q)}</td><td>${esc(t.o)}</td><td>${esc(t.j)}</td></tr>`).join("") +
+      `</tbody></table>`));
+    frag.appendChild(cc);
+
+    const tr = el("div", "card");
+    tr.appendChild(el("div", "kch", "③ 三大新趋势"));
+    (r.trends || []).forEach(t =>
+      tr.appendChild(el("div", "callout tip", `<b>${esc(t.t)}</b>${"★".repeat(t.lv)}　${esc(t.d)}`)));
+    frag.appendChild(tr);
+
+    const rc = el("div", "card");
+    rc.appendChild(el("div", "kch", "④ 修正后的押题"));
+    ["must", "high", "low"].forEach(key => {
+      const g = (r.revised || {})[key];
+      if (!g || !g.length) return;
+      rc.appendChild(el("div", "kch", esc(key === "must" ? "★★★ 最稳骨架" : key === "high" ? "★★ 高概率" : "★ 中低概率")));
+      const ul = el("ul", "tpl-tips");
+      g.forEach(it => ul.appendChild(el("li", null, `<b>${esc(it.k)}</b> — ${esc(it.d)}`)));
+      rc.appendChild(ul);
+    });
+    rc.appendChild(el("div", "insight",
+      "<b>结论：</b>改的是命题形式（论述、选型、举例、画流程图），没改考点本体——18–23 知识点仍是 24–26 的全部来源。补两件事：① 把「会算」升级成「会讲」；② 代码题补流程图。"));
+    frag.appendChild(rc);
+
+    return frag;
+  }
+
   /* ---------- router ---------- */
   const views = {
     overview: renderOverview,
@@ -3180,6 +3266,7 @@
     source: renderSource,
     transfer: renderTransfer,
     templates: renderTemplates,
+    trend: renderTrend,
     plan: renderPlan,
     hot: renderHot,
     predict: renderPredict,
